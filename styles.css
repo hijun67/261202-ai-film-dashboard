@@ -535,7 +535,7 @@ textarea.prompt:focus { outline: none; border-color: var(--cyan); box-shadow: 0 
 }
 .plan-logline span { font-size: 10px; letter-spacing: 0.22em; color: var(--cyan); }
 .plan-logline p { margin-top: 4px; font-size: 14px; color: #eef4ff; line-height: 1.6; }
-.acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
 .act {
   border: 1px solid var(--line);
   border-radius: 14px;

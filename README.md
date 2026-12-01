@@ -3,8 +3,8 @@
 AI 영화·영상 제작 프로젝트(3기기 트랙 · 20부작 연재)를 한눈에 관리하는 정적 웹앱입니다.
 서버 없이 브라우저에서만 동작하며, 수정 내용은 `localStorage`에만 저장됩니다.
 
-- 라이브: Cloudflare Pages `ai-film-dashboard`
-- 저장소: `hijun67/261202-ai-film-dashboard`
+- 라이브: https://ai-film-dashboard.pages.dev (Cloudflare Pages `ai-film-dashboard`)
+- 저장소: https://github.com/hijun67/261202-ai-film-dashboard
 
 ## 담긴 작품 (2026-12-02 기준)
 
