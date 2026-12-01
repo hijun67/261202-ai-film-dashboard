@@ -1,0 +1,11 @@
+{
+  "name": "261202-ai-film-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI 영화·영상 프로젝트 대시보드 — 장면·Flow 프롬프트·기획안·기기별 계정/크레딧 관리",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test tests/store.test.mjs"
+  }
+}
