@@ -311,3 +311,172 @@ test('timecode는 분:초 형태로 보여 준다', () => {
   assert.equal(S.timecode({ start: 0, end: 8 }), '0:00–0:08');
   assert.equal(S.timecode({ start: 24, end: 32 }), '0:24–0:32');
 });
+
+/* ---- 2026-12-03 추가: 《압구정의 작은 손님》 · 《매트릭스: 코드의 귀환》 ---- */
+
+test('압구정의 작은 손님: 40초 단편 5장면 · 고정 캐릭터 3명', () => {
+  const p = byId(seed(), 'apgujeong-guest');
+  assert.ok(p, '압구정의 작은 손님 프로젝트가 있어야 한다');
+  assert.equal(p.status, 'waiting');
+  assert.equal(p.kind, 'film');
+  assert.equal(p.scenes.length, 5);
+  assert.equal(S.totalDuration(p), 40);
+  assert.deepEqual(
+    p.scenes.map((s) => [s.start, s.end]),
+    [[0, 8], [8, 16], [16, 24], [24, 32], [32, 40]],
+  );
+  assert.equal(p.spec.episodes, 1);
+  assert.match(p.spec.label, /단편 40초/);
+  assert.match(p.format, /힐링 드라마/);
+  assert.match(p.character, /도현/);
+  assert.match(p.character, /뭉치/);
+  assert.match(p.character, /수진/);
+});
+
+test('압구정의 작은 손님: 한국어 나레이션·대사가 전달한 그대로다', () => {
+  const scenes = byId(seed(), 'apgujeong-guest').scenes;
+  assert.equal(scenes[0].narration, '크리스마스이브 밤, 누구보다 혼자였던 내 앞에 작은 손님이 찾아왔다.');
+  assert.equal(scenes[1].dialogue, '어휴… 집이 삼성역 쪽이네. 일단 가자, 나도 그쪽이야.');
+  assert.equal(scenes[2].narration, '차가웠던 겨울 바람 사이로, 이상하게 마음이 조금씩 풀렸다.');
+  assert.equal(scenes[3].dialogue, '뭉치야! 정말 감사합니다… 혹시 괜찮으시면 따뜻한 차 한 잔 하실래요?');
+  assert.equal(scenes[4].narration, '그날 밤, 나에게도 조금 늦은 크리스마스 선물이 도착했다.');
+  for (const scene of scenes) {
+    assert.ok(scene.prompt.length > 120, `${scene.title} 프롬프트가 충분히 길어야 한다`);
+    assert.match(scene.prompt, /16:9/);
+    assert.match(scene.prompt, /(Dohyun|Mungchi|Sujin)/);
+  }
+  assert.match(scenes[0].prompt, /Apgujeong Hyundai Department Store Christmas Village/);
+  assert.match(scenes[2].prompt, /Starfield Library/);
+});
+
+test('압구정의 작은 손님: 캐릭터셋 3명이 이름·외형·영문 프롬프트를 가진다', () => {
+  const p = byId(seed(), 'apgujeong-guest');
+  assert.equal(p.characters.length, 3);
+  assert.deepEqual(p.characters.map((c) => c.name), ['도현', '뭉치', '수진']);
+  for (const c of p.characters) {
+    assert.ok(c.role.length > 5);
+    assert.ok(c.look.length > 3);
+    assert.match(c.prompt, /reference sheet/i);
+    assert.match(c.prompt, /photorealistic/);
+  }
+  assert.match(p.characters[0].prompt, /Dohyun/);
+  assert.match(p.characters[0].prompt, /dark gray wool coat/);
+  assert.match(p.characters[1].prompt, /cream-colored Pomeranian/);
+  assert.match(p.characters[1].prompt, /red plaid collar/);
+  assert.match(p.characters[2].prompt, /ivory long puffer coat/);
+});
+
+test('매트릭스 코드의 귀환: 1회차 40초 5장면 · 4인 캐릭터셋', () => {
+  const p = byId(seed(), 'matrix-code-return');
+  assert.ok(p, '매트릭스: 코드의 귀환 프로젝트가 있어야 한다');
+  assert.equal(p.status, 'waiting');
+  assert.equal(p.scenes.length, 5);
+  assert.equal(S.totalDuration(p), 40);
+  assert.equal(p.spec.episodes, 20);
+  assert.match(p.spec.label, /1회차 40초/);
+  assert.match(p.spec.label, /20부작 연재 예정/);
+  assert.equal(p.episodes.length, 0, '20부작 회차 시놉시스는 아직 없으므로 비어 있어야 한다');
+  assert.match(p.format, /사이버펑크 SF 액션/);
+  assert.equal(p.characters.length, 4);
+  assert.deepEqual(p.characters.map((c) => c.name), [
+    '네오 (Neo)',
+    '모피어스 (Morpheus)',
+    '트리니티 (Trinity)',
+    '스미스 요원 (Agent Smith)',
+  ]);
+});
+
+test('매트릭스 코드의 귀환: 나레이션·대사와 Flow 프롬프트가 전달한 그대로다', () => {
+  const scenes = byId(seed(), 'matrix-code-return').scenes;
+  assert.equal(scenes[0].narration, '끝났다고 믿었던 그날 이후, 멈췄던 코드가 다시 움직이기 시작했다.');
+  assert.equal(scenes[1].dialogue, '드디어 돌아왔군. 이번엔 시스템도 막지 못해.');
+  assert.equal(scenes[2].dialogue, '미스터 앤더슨… 또 만났군요. 이번엔 끝을 보죠.');
+  assert.equal(scenes[3].dialogue, '네오…? 정말 당신이야?');
+  assert.equal(scenes[4].narration, '전쟁은 아직 끝나지 않았다. 그가 돌아왔다.');
+  const joined = scenes.map((s) => s.prompt).join(' ');
+  assert.match(joined, /neon green tint/);
+  assert.match(joined, /Morpheus/);
+  assert.match(joined, /Agent Smith/);
+  assert.match(joined, /Trinity/);
+  assert.match(joined, /Neo/);
+  assert.ok(!/\(Neo\)|\(Trinity\)|\(Morpheus\)|\(Agent Smith\)/.test(joined), '장면 프롬프트는 이름만으로 지칭해야 한다');
+  for (const scene of scenes) assert.match(scene.prompt, /16:9/);
+});
+
+test('매트릭스: 4인 캐릭터셋 영문 프롬프트에 의상·소품이 들어 있다', () => {
+  const chars = byId(seed(), 'matrix-code-return').characters;
+  assert.match(chars[0].prompt, /black wool trench coat/);
+  assert.match(chars[0].prompt, /rectangular sunglasses/);
+  assert.match(chars[1].prompt, /round rimless clip-on sunglasses/);
+  assert.match(chars[1].prompt, /crocodile-leather long coat/);
+  assert.match(chars[2].prompt, /leather biker jacket/);
+  assert.match(chars[2].prompt, /slicked-back/);
+  assert.match(chars[3].prompt, /tailored charcoal-black two-piece suit/);
+  assert.match(chars[3].prompt, /rectangular black sunglasses/);
+  for (const c of chars) {
+    assert.match(c.prompt, /Front, side, and full-body|Three-quarter front/);
+    assert.match(c.prompt, /dark charcoal studio background/);
+  }
+});
+
+test('기존 3트랙과 Arrakis 보류 아카이브는 새 작품 추가 후에도 그대로다', () => {
+  const s = seed();
+  const ids = s.projects.map((p) => p.id);
+  for (const id of ['seoul-2099', '3am-bus', 'xmas-bells', 'arrakis-prime', 'apgujeong-guest', 'matrix-code-return']) {
+    assert.ok(ids.includes(id), `${id} 가 있어야 한다`);
+  }
+  assert.equal(byId(s, 'seoul-2099').status, 'active');
+  assert.equal(byId(s, 'seoul-2099').scenes.length, 5);
+  assert.equal(byId(s, '3am-bus').deviceId, 'office');
+  assert.equal(byId(s, 'xmas-bells').deviceId, 'home');
+  assert.equal(byId(s, 'xmas-bells').scenes[0].dialogue ?? '', '');
+  assert.equal(byId(s, 'arrakis-prime').status, 'hold');
+  assert.deepEqual(S.progress(byId(s, 'arrakis-prime')), { done: 3, total: 4, percent: 75 });
+  assert.equal(byId(s, 'apgujeong-guest').deviceId, '', '집컴 배정은 아직 바꾸지 않는다');
+  assert.equal(s.devices.length, 3);
+  assert.equal(s.devices.find((d) => d.id === 'home').projectId, 'xmas-bells');
+});
+
+test('mergeSeed: 저장본에 없는 새 작품 2편만 채워 넣는다', () => {
+  const saved = seed();
+  saved.projects = saved.projects.filter((p) => !['apgujeong-guest', 'matrix-code-return'].includes(p.id));
+  const merged = S.mergeSeed(saved);
+  assert.ok(merged.projects.some((p) => p.id === 'apgujeong-guest'));
+  assert.ok(merged.projects.some((p) => p.id === 'matrix-code-return'));
+  assert.equal(merged.projects.filter((p) => p.id === 'seoul-2099').length, 1);
+  assert.equal(merged.projects.length, saved.projects.length + 2);
+});
+
+test('setCharacterField는 캐릭터셋 프롬프트만 고치고 원본을 바꾸지 않는다', () => {
+  const s = seed();
+  const next = S.setCharacterField(s, 'matrix-code-return', 0, 'prompt', 'EDITED NEO SHEET');
+  assert.equal(byId(next, 'matrix-code-return').characters[0].prompt, 'EDITED NEO SHEET');
+  assert.match(byId(s, 'matrix-code-return').characters[0].prompt, /reference sheet/);
+  assert.match(byId(next, 'matrix-code-return').characters[1].prompt, /Morpheus/);
+  assert.equal(S.setCharacterField(next, 'matrix-code-return', 0, 'hacked', 'x'), next);
+  assert.equal(S.setCharacterField(next, 'matrix-code-return', 9, 'prompt', 'x'), next);
+});
+
+test('characterSheetText는 4인 캐릭터셋을 한 덩어리로 묶는다', () => {
+  const p = byId(seed(), 'matrix-code-return');
+  const text = S.characterSheetText(p);
+  assert.match(text, /^1\. 네오 \(Neo\)/);
+  assert.match(text, /4\. 스미스 요원 \(Agent Smith\)/);
+  assert.equal(text.split('\n\n').length, 4);
+  assert.equal(S.characterSheetText({}), '');
+});
+
+test('저장·불러오기: 캐릭터셋과 새 작품이 왕복해도 남는다', () => {
+  const storage = S.memoryStorage();
+  let s = seed();
+  s = S.setCharacterField(s, 'apgujeong-guest', 1, 'prompt', 'MUNGCHI EDIT');
+  s = S.toggleScene(s, 'apgujeong-guest', 'apgujeong-guest-s1');
+  assert.equal(S.saveState(s, storage), true);
+  const loaded = S.loadState(storage);
+  const p = byId(loaded, 'apgujeong-guest');
+  assert.equal(p.characters[1].prompt, 'MUNGCHI EDIT');
+  assert.equal(p.scenes[0].status, 'done');
+  assert.equal(byId(loaded, 'matrix-code-return').characters.length, 4);
+  assert.equal(loaded.plans.length, 3);
+  assert.deepEqual(S.findSensitiveLeaks(loaded), []);
+});

@@ -18,6 +18,17 @@ export const SERIES_SPEC = {
   label: '총 20부작 · 1회 40초 (8초 × 5장면 / 일 50크레딧)',
 };
 
+/** 완결 단편 규격: 1편 40초(8초 × 5장면) · 하루 50크레딧. */
+export const SHORT_SPEC = {
+  episodes: 1,
+  runtimeSeconds: 40,
+  scenesPerEpisode: 5,
+  clipSeconds: 8,
+  creditsPerDay: 50,
+  totalSeconds: 40,
+  label: '단편 40초 (8초 × 5장면 / 일 50크레딧)',
+};
+
 export const PROJECT_STATUS = {
   active: { label: '진행 중', icon: '▶' },
   waiting: { label: '대기', icon: '⏳' },
@@ -59,6 +70,81 @@ const XMAS_PROMPTS = {
   s4: 'Cinematic realistic drama shot, 16:9. Jihoon stands under a streetlight on a busy Apgujeong street, phone to his ear, smiling as he talks. His breath fogs in the cold air, snow beginning to fall, Christmas displays glowing behind him. Medium shot, natural street lighting, photorealistic.',
   s5: 'Cinematic realistic drama shot, 16:9. Wide shot from behind as Jihoon walks away down the brightly lit Apgujeong street toward the Christmas village, golden lights and giant festive displays filling the frame, snow falling around him. Hopeful, warm atmosphere, photorealistic, 8k, cinematic composition.',
 };
+
+/* ---- 《압구정의 작은 손님》 2026-12-02 01:53 확정 40초 단편 ---- */
+
+const APGUJEONG_PROMPTS = {
+  s1: 'Cinematic heartwarming realistic drama shot, 16:9. Present day 2026 Apgujeong Hyundai Department Store Christmas Village in Seoul at night, dazzling golden lights and festive crowds. A reserved Korean man in his early 30s wearing a dark gray wool coat and black scarf (Dohyun) walks alone with earbuds. Suddenly a tiny fluffy cream Pomeranian wearing a red plaid collar (Mungchi) trots up and gently tugs at his coat hem. Slow tracking shot, warm golden bokeh, photorealistic, 8k.',
+  s2: 'Cinematic realistic drama shot, 16:9. Dohyun crouches down in gentle snowfall and reads the small brass tag on Mungchi\u2019s red collar. He lets out a soft sigh, picks the fluffy puppy up gently into his warm coat arms, and begins walking toward the subway station. Warm streetlamp lighting, photorealistic.',
+  s3: 'Cinematic heartwarming realistic drama shot, 16:9. Inside Starfield Library at COEX Samseong Station in Seoul, towering illuminated bookshelves and a colossal glowing golden Christmas tree. Holding Mungchi in his arms, the puppy wags its tail happily and licks Dohyun\u2019s cheek; Dohyun\u2019s stoic expression melts into a genuine soft smile under the golden tree lights. Photorealistic, 8k.',
+  s4: 'Cinematic realistic drama shot, 16:9. Outside Samseong Station under gentle snowfall and glittering Christmas lights. A Korean woman in her early 30s wearing an ivory long puffer coat (Sujin) spots Mungchi, rushes over with happy tears, hugs her puppy warmly, and turns to Dohyun with a bright grateful smile. Warm golden holiday ambiance, photorealistic.',
+  s5: 'Cinematic uplifting finale shot, 16:9. Dohyun and Sujin walk side by side down the glowing festive street holding warm takeaway coffee cups and smiling together, with Mungchi trotting happily on a leash between them under falling snow and dazzling Seoul Christmas lights. Heartwarming ending, photorealistic 8k.',
+};
+
+const APGUJEONG_CHARACTERS = [
+  {
+    name: '도현',
+    role: '1인 가구 직장인 · 무뚝뚝하지만 다정한 30대 초반 남성',
+    look: '짙은 그레이 울 코트 · 검은 목도리 · 이어폰',
+    prompt:
+      'Character reference sheet of Dohyun, a reserved Korean man in his early 30s with neatly trimmed dark hair, wearing a dark gray wool coat over a dark sweater, a black scarf, and dark trousers. Three-quarter front, side profile, and full-body standing views on a clean dark charcoal studio background. Warm golden bokeh rim lighting, photorealistic 8k cinema costume design.',
+  },
+  {
+    name: '뭉치',
+    role: '길을 잃은 작은 손님 · 삼성역 근처 주인을 찾는 크림색 포메라니안',
+    look: '작은 크림색 포메라니안 · 빨간 체크무늬 목줄 · 황동 이름표(삼성역 근처 주소)',
+    prompt:
+      'Character reference sheet of Mungchi, a tiny fluffy cream-colored Pomeranian with round dark eyes, wearing a red plaid collar with a small brass name tag. Front, side, and full-body standing views plus a close-up head detail on a clean dark charcoal studio background. Soft warm studio lighting, photorealistic 8k.',
+  },
+  {
+    name: '수진',
+    role: '뭉치의 주인 · 뭉치를 애타게 찾는 따뜻한 인상의 30대 초반 여성',
+    look: '아이보리 롱패딩 · 붉은 니트 장갑',
+    prompt:
+      'Character reference sheet of Sujin, a warm-hearted Korean woman in her early 30s with long dark wavy hair, wearing an ivory long puffer coat and red knit gloves. Three-quarter front, side profile, and full-body standing views on a clean dark charcoal studio background. Warm golden rim lighting, photorealistic 8k cinema costume design.',
+  },
+];
+
+/* ---- 《매트릭스: 코드의 귀환》 2026-12-02 09:09 확정 1회차(4인 캐릭터셋) ---- */
+
+const MATRIX_PROMPTS = {
+  s1: 'Cinematic cyberpunk sci-fi film shot, 16:9. Dark rain-soaked metropolis alley at night, neon green tint and glowing wet asphalt. Inside an old glass phone booth, an analog telephone receiver suddenly lifts slightly as cascading glowing green digital matrix code flickers across the glass reflections. Moody atmospheric fog, photorealistic, 8k.',
+  s2: 'Cinematic sci-fi film shot, 16:9. Inside a dark gritty underground control room illuminated only by glowing green CRT monitors streaming falling code. Morpheus, a dignified Black man in a dark leather coat wearing round rimless sunglasses, watches the screens closely, then slowly turns his head with quiet awe. Dramatic green rim lighting, photorealistic 8k.',
+  s3: 'Cinematic sci-fi thriller shot, 16:9. Dark rainy city street with cool green-tinted neon shadows. Agent Smith, a cold-faced man in a sharp black suit, black tie, and rectangular black sunglasses, steps forward out of the mist, tilting his head slightly with a chilling, subtle smirk. Raindrops freezing around his shoulders, photorealistic 8k.',
+  s4: 'Cinematic sci-fi drama shot, 16:9. On a rain-swept skyscraper rooftop overlooking a dark neon city. Trinity, a fierce woman with sleek dark hair wearing a glossy black leather biker jacket, stares down toward the street, her breath catching in emotional disbelief as she recognizes a familiar silhouette below. Dramatic wind and rain, photorealistic.',
+  s5: 'Cinematic epic sci-fi finale shot, 16:9. On the rain-drenched asphalt street, falling raindrops suddenly freeze mid-air in slow motion. Neo, a man in a flowing black long trench coat and dark sunglasses, slowly raises his head to look straight into the camera, faint golden and green digital code shimmering around his silhouette. Epic blockbuster cinematography, photorealistic 8k.',
+};
+
+const MATRIX_CHARACTERS = [
+  {
+    name: '네오 (Neo)',
+    role: '시스템 너머에서 다시 접속해 돌아온 구원자',
+    look: '검은 롱 트렌치코트 · 어두운 선글라스',
+    prompt:
+      'Character reference sheet of Neo, a lean East Asian-mixed or sharp-featured man in his late 30s with short neat dark hair, wearing a floor-length matte black wool trench coat with high mandarin collar, black turtleneck, and sleek dark rectangular sunglasses. Three-quarter front, side profile, and full-body standing views on a clean dark charcoal studio background. Subtle emerald-green rim lighting, photorealistic 8k cinema costume design.',
+  },
+  {
+    name: '모피어스 (Morpheus)',
+    role: '사라졌던 네오의 신호를 가장 먼저 포착한 지도자',
+    look: '짙은 가죽 롱코트 · 둥근 무테 선글라스',
+    prompt:
+      'Character reference sheet of Morpheus, a dignified bald Black man in his late 40s with calm authoritative expression, wearing a dark textured crocodile-leather long coat over a deep burgundy vest, dark tie, and iconic round rimless clip-on sunglasses. Front, side, and full-body standing views on a clean dark charcoal studio background. Subtle green CRT monitor rim lighting, photorealistic 8k cinema costume design.',
+  },
+  {
+    name: '트리니티 (Trinity)',
+    role: '데이터 흔적 속에서 네오의 귀환을 가장 먼저 느낀 연인',
+    look: '검은 바이커 가죽 재킷 · 올백 쇼트 헤어',
+    prompt:
+      'Character reference sheet of Trinity, a fierce athletic woman in her mid 30s with slicked-back glossy dark hair and sharp cheekbones, wearing a form-fitting glossy black leather biker jacket, black leather pants, and narrow dark wraparound sunglasses. Front, side, and full-body standing views on a clean dark charcoal studio background. Rain-slick sheen, cool emerald rim lighting, photorealistic 8k cinema costume design.',
+  },
+  {
+    name: '스미스 요원 (Agent Smith)',
+    role: '삭제된 줄 알았으나 다시 복제되어 깨어난 숙적',
+    look: '각 잡힌 검은 정장 · 검은 선글라스',
+    prompt:
+      'Character reference sheet of Agent Smith, a cold-faced sharp-featured man in his 40s with neatly parted dark hair, wearing an immaculate tailored charcoal-black two-piece suit, crisp white dress shirt, black tie with silver tie clip, translucent earpiece wire, and classic rectangular black sunglasses. Front, side, and full-body standing views on a clean dark charcoal studio background. Cold green-tinted lighting, photorealistic 8k.',
+  },
+];
 
 /** 2026-12-02 기준 실제 확정 데이터. */
 export function seedState() {
@@ -386,6 +472,184 @@ export function seedState() {
             prompt: XMAS_PROMPTS.s5,
             status: 'pending',
             memo: '1회차 마지막 장면 — 2회 예고 연결',
+          },
+        ],
+      },
+      {
+        id: 'apgujeong-guest',
+        title: '압구정의 작은 손님',
+        titleEn: 'A Small Guest in Apgujeong',
+        status: 'waiting',
+        kind: 'film',
+        deviceId: '',
+        spec: { ...SHORT_SPEC },
+        episodes: [],
+        format:
+          '16:9 시네마틱 힐링 드라마 · 단편 40초 (8초 × 5장면) · 압구정 현대백화점 크리스마스 마을 → 삼성역 스타필드 별마당 도서관',
+        character:
+          '도현 — 30대 초반 한국인 남성 · 짙은 그레이 울 코트 · 검은 목도리 / 뭉치 — 작은 크림색 포메라니안 · 빨간 체크무늬 목줄 · 황동 이름표 / 수진 — 30대 초반 한국인 여성 · 아이보리 롱패딩 · 붉은 니트 장갑',
+        due: '',
+        notes: [
+          '2026-12-02 01:53 기획 확정 — 크리스마스 단편 40초(8초 × 5장면), 압구정·삼성역 배경',
+          '장면 1~5 전부 실제 대사·프롬프트 채움 — 별도 예고 슬롯 없이 완결되는 단편',
+          '🏠 집컴 후속 단편 후보 — 《12월 24일, 서울의 종소리》를 갈아 끼우지 않고 별도 카드로 추가(기기 배정은 아직 그대로)',
+          '캐릭터셋 프롬프트는 확정된 외형 설명(코트·목줄·패딩 등)으로 Flow 레퍼런스 시트용 영문 프롬프트를 맞춘 것',
+        ],
+        characters: APGUJEONG_CHARACTERS.map((c) => ({ ...c })),
+        scenes: [
+          {
+            id: 'apgujeong-guest-s1',
+            title: '장면 1 · 발밑의 작은 손님',
+            start: 0,
+            end: 8,
+            camera: '와이드 → 로우 앵글',
+            lighting: '따뜻한 골든 불빛 · 눈 내리는 밤',
+            narration: '크리스마스이브 밤, 누구보다 혼자였던 내 앞에 작은 손님이 찾아왔다.',
+            dialogue: '',
+            prompt: APGUJEONG_PROMPTS.s1,
+            status: 'pending',
+            memo: '',
+          },
+          {
+            id: 'apgujeong-guest-s2',
+            title: '장면 2 · 이름표 확인과 동행',
+            start: 8,
+            end: 16,
+            camera: '클로즈업 → 미디엄 샷',
+            lighting: '따뜻한 가로등 · 내리는 눈',
+            narration: '',
+            dialogue: '어휴… 집이 삼성역 쪽이네. 일단 가자, 나도 그쪽이야.',
+            prompt: APGUJEONG_PROMPTS.s2,
+            status: 'pending',
+            memo: '',
+          },
+          {
+            id: 'apgujeong-guest-s3',
+            title: '장면 3 · 처음 지은 미소',
+            start: 16,
+            end: 24,
+            camera: '미디엄 클로즈업',
+            lighting: '별마당 트리 골든 조명 · 조명 책장',
+            narration: '차가웠던 겨울 바람 사이로, 이상하게 마음이 조금씩 풀렸다.',
+            dialogue: '',
+            prompt: APGUJEONG_PROMPTS.s3,
+            status: 'pending',
+            memo: '',
+          },
+          {
+            id: 'apgujeong-guest-s4',
+            title: '장면 4 · 트리 앞에서의 극적 재회',
+            start: 24,
+            end: 32,
+            camera: '미디엄 투샷',
+            lighting: '눈 내리는 삼성역 거리 · 크리스마스 조명',
+            narration: '',
+            dialogue: '뭉치야! 정말 감사합니다… 혹시 괜찮으시면 따뜻한 차 한 잔 하실래요?',
+            prompt: APGUJEONG_PROMPTS.s4,
+            status: 'pending',
+            memo: '',
+          },
+          {
+            id: 'apgujeong-guest-s5',
+            title: '장면 5 · 나란히 걷는 밤',
+            start: 32,
+            end: 40,
+            camera: '롱 샷 틸트 업',
+            lighting: '화려한 서울 크리스마스 거리 · 눈',
+            narration: '그날 밤, 나에게도 조금 늦은 크리스마스 선물이 도착했다.',
+            dialogue: '',
+            prompt: APGUJEONG_PROMPTS.s5,
+            status: 'pending',
+            memo: '단편 마지막 장면 — 완결',
+          },
+        ],
+      },
+      {
+        id: 'matrix-code-return',
+        title: '매트릭스: 코드의 귀환',
+        titleEn: 'The Matrix: Return of the Code',
+        status: 'waiting',
+        kind: 'film',
+        deviceId: '',
+        spec: { ...SERIES_SPEC, totalSeconds: 40, label: '1회차 40초 (8초 × 5장면 / 일 50크레딧) · 20부작 연재 예정' },
+        episodes: [],
+        format:
+          '16:9 사이버펑크 SF 액션 · 1회차 40초 (8초 × 5장면) · 매트릭스 3부작 결말 이후 속편',
+        character:
+          '네오 — 검은 롱 트렌치코트 · 어두운 선글라스 / 모피어스 — 짙은 가죽 롱코트 · 둥근 무테 선글라스 / 트리니티 — 검은 바이커 가죽 재킷 / 스미스 요원 — 각 잡힌 검은 정장 · 검은 선글라스',
+        due: '',
+        notes: [
+          '2026-12-02 01:56·09:09 확정 — 매트릭스 3부작 이후 속편, 1회차 40초(8초 × 5장면)와 4인 캐릭터 레퍼런스 시트 프롬프트',
+          '장면 1~5 모두 실제 나레이션·대사·영문 Flow 프롬프트 채움',
+          '20부작 연재 예정이지만 2회차 이후 회차 시놉시스는 아직 작성 전 — 1회차만 확정',
+          '캐릭터 레퍼런스 시트를 먼저 뽑아 장면 프롬프트에 연결하면 얼굴·의상이 일관되게 나옴',
+        ],
+        characters: MATRIX_CHARACTERS.map((c) => ({ ...c })),
+        scenes: [
+          {
+            id: 'matrix-code-return-s1',
+            title: '장면 1 · 다시 흐르는 녹색 코드',
+            start: 0,
+            end: 8,
+            camera: '익스트림 클로즈업 → 줌 아웃',
+            lighting: '네온 그린 틴트 · 젖은 아스팔트 반사',
+            narration: '끝났다고 믿었던 그날 이후, 멈췄던 코드가 다시 움직이기 시작했다.',
+            dialogue: '',
+            prompt: MATRIX_PROMPTS.s1,
+            status: 'pending',
+            memo: '',
+          },
+          {
+            id: 'matrix-code-return-s2',
+            title: '장면 2 · 모피어스의 확신',
+            start: 8,
+            end: 16,
+            camera: '미디엄 클로즈업',
+            lighting: '녹색 CRT 모니터 림 라이트',
+            narration: '',
+            dialogue: '드디어 돌아왔군. 이번엔 시스템도 막지 못해.',
+            prompt: MATRIX_PROMPTS.s2,
+            status: 'pending',
+            memo: '',
+          },
+          {
+            id: 'matrix-code-return-s3',
+            title: '장면 3 · 깨어난 검은 정장',
+            start: 16,
+            end: 24,
+            camera: '로우 앵글 클로즈업',
+            lighting: '차가운 녹색 네온 그림자 · 빗줄기',
+            narration: '',
+            dialogue: '미스터 앤더슨… 또 만났군요. 이번엔 끝을 보죠.',
+            prompt: MATRIX_PROMPTS.s3,
+            status: 'pending',
+            memo: '',
+          },
+          {
+            id: 'matrix-code-return-s4',
+            title: '장면 4 · 옥상 위의 트리니티',
+            start: 24,
+            end: 32,
+            camera: '미디엄 샷 → 페이스 클로즈업',
+            lighting: '비 내리는 밤 · 네온 도시 역광',
+            narration: '',
+            dialogue: '네오…? 정말 당신이야?',
+            prompt: MATRIX_PROMPTS.s4,
+            status: 'pending',
+            memo: '',
+          },
+          {
+            id: 'matrix-code-return-s5',
+            title: '장면 5 · 네오의 귀환',
+            start: 32,
+            end: 40,
+            camera: '히어로 로우 앵글 · 슬로 모션',
+            lighting: '정지한 빗방울 · 금빛+녹색 코드 발광',
+            narration: '전쟁은 아직 끝나지 않았다. 그가 돌아왔다.',
+            dialogue: '',
+            prompt: MATRIX_PROMPTS.s5,
+            status: 'pending',
+            memo: '1회차 마지막 장면 — 2회차 예고 연결',
           },
         ],
       },
@@ -833,6 +1097,27 @@ export function setSceneField(state, projectId, sceneId, field, value) {
   return touch(next);
 }
 
+const CHARACTER_FIELDS = ['name', 'role', 'look', 'prompt'];
+
+/** 캐릭터셋(레퍼런스 시트) 프롬프트의 한 필드를 바꾼다. */
+export function setCharacterField(state, projectId, index, field, value) {
+  if (!CHARACTER_FIELDS.includes(field)) return state;
+  const next = clone(state);
+  const p = next.projects.find((x) => x.id === projectId);
+  const c = p?.characters?.[Number(index)];
+  if (!c) return state;
+  c[field] = str(value);
+  return touch(next);
+}
+
+/** 캐릭터셋 전체를 Flow에 붙여넣기 좋은 한 덩어리 텍스트로 묶는다. */
+export function characterSheetText(project) {
+  const list = Array.isArray(project?.characters) ? project.characters : [];
+  return list
+    .map((c, i) => `${i + 1}. ${c.name}${c.role ? ` — ${c.role}` : ''}\n${c.prompt}`)
+    .join('\n\n');
+}
+
 export function addScene(state, projectId, partial = {}) {
   const next = clone(state);
   const p = next.projects.find((x) => x.id === projectId);
@@ -878,6 +1163,7 @@ export function addProject(state, partial = {}) {
     character: str(partial.character),
     due: str(partial.due),
     notes: str(partial.notes) ? [str(partial.notes)] : [],
+    characters: [],
     scenes: [],
   };
   next.projects.unshift(project);
@@ -1006,6 +1292,16 @@ export function normalize(data) {
       format: str(p.format),
       character: str(p.character),
       due: str(p.due),
+      characters: Array.isArray(p.characters)
+        ? p.characters
+            .filter((c) => c && typeof c === 'object' && str(c.name))
+            .map((c) => ({
+              name: str(c.name),
+              role: str(c.role),
+              look: str(c.look),
+              prompt: str(c.prompt),
+            }))
+        : [],
       spec: normalizeSpec(p.spec),
       episodes: Array.isArray(p.episodes)
         ? p.episodes

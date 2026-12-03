@@ -139,6 +139,41 @@ function renderFilters() {
 
 /* ---------------- 렌더: 프로젝트 ---------------- */
 
+/* ---------------- 렌더: 캐릭터셋 ---------------- */
+
+function renderCharset(project) {
+  const list = Array.isArray(project.characters) ? project.characters : [];
+  if (!list.length) return '';
+  return `
+    <div class="charset" data-charset="${esc(project.id)}">
+      <div class="charset-head">
+        <span>🪪 캐릭터셋 프롬프트</span>
+        <span>${list.length}명 · Google Flow 레퍼런스 이미지 고정용</span>
+      </div>
+      <div class="char-grid">
+        ${list.map((c, i) => `
+          <article class="char-card" data-char-index="${i}">
+            <div class="char-top">
+              <span class="char-no">CH ${String(i + 1).padStart(2, '0')}</span>
+              <strong>${esc(c.name)}</strong>
+            </div>
+            ${c.role ? `<p class="char-role">${esc(c.role)}</p>` : ''}
+            ${c.look ? `<p class="char-look">${esc(c.look)}</p>` : ''}
+            <textarea class="prompt char-prompt" data-char-field="prompt" data-project="${esc(project.id)}" data-char="${i}"
+              spellcheck="false" aria-label="${esc(c.name)} 캐릭터셋 영문 프롬프트">${esc(c.prompt)}</textarea>
+            <div class="prompt-actions">
+              <button type="button" class="btn tiny" data-action="copy-char" data-project="${esc(project.id)}" data-char="${i}">📋 캐릭터셋 복사</button>
+              <span class="saved">저장됨</span>
+            </div>
+          </article>`).join('')}
+      </div>
+      <div class="charset-foot">
+        <button type="button" class="btn tiny" data-action="copy-charset" data-project="${esc(project.id)}">📋 ${list.length}명 캐릭터셋 전체 복사</button>
+        <span class="charset-hint">먼저 ${list.length}명 레퍼런스 시트를 뽑은 뒤 장면 프롬프트에 연결하면 얼굴·의상이 일찍 맞춰집니다.</span>
+      </div>
+    </div>`;
+}
+
 function renderScene(project, scene, index) {
   const done = scene.status === 'done';
   const line = scene.narration || scene.dialogue || '';
@@ -219,7 +254,7 @@ function renderProject(project) {
           <div class="p-title-row">
             <span class="p-badge ${esc(project.status)}">${status.icon} ${status.label}</span>
             <h3 class="p-title">${esc(project.title)}</h3>
-            ${project.spec ? `<span class="spec-badge" title="${esc(project.spec.label)}">${esc(project.spec.episodes)}부작 · 1회 ${esc(project.spec.runtimeSeconds)}초</span>` : ''}
+            ${project.spec ? `<span class="spec-badge" title="${esc(project.spec.label)}">${project.spec.episodes > 1 ? `${esc(project.spec.episodes)}부작` : '단편'} · 1회 ${esc(project.spec.runtimeSeconds)}초</span>` : ''}
           </div>
           ${project.titleEn ? `<p class="p-en">${esc(project.titleEn)}</p>` : ''}
           <div class="p-meta">
@@ -241,6 +276,7 @@ function renderProject(project) {
           ${project.format ? `<div class="fact"><b>포맷</b><span>${esc(project.format)}</span></div>` : ''}
           ${project.character ? `<div class="fact"><b>고정 캐릭터</b><span>${esc(project.character)}</span></div>` : ''}
         </div>` : ''}
+        ${renderCharset(project)}
         ${episodes}
         ${timeline}
         ${scenes}
@@ -434,6 +470,26 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  if (action === 'copy-char' || action === 'copy-charset') {
+    const project = app.data.projects.find((p) => p.id === projectId);
+    const character = project?.characters?.[Number(btn.dataset.char)];
+    const text = action === 'copy-char' ? character?.prompt : S.characterSheetText(project);
+    const ok = await copyText(text);
+    if (ok) {
+      toast(
+        action === 'copy-char'
+          ? `${character?.name || '캐릭터'} 레퍼런스 시트 프롬프트를 복사했습니다`
+          : '캐릭터셋 전체를 복사했습니다 · Flow에 차례로 붙여넣으세요',
+      );
+      const label = action === 'copy-char' ? '📋 캐릭터셋 복사' : `📋 ${project.characters.length}명 캐릭터셋 전체 복사`;
+      btn.textContent = '✅ 복사됨';
+      setTimeout(() => { btn.textContent = label; }, 1600);
+    } else {
+      toast('복사하지 못했습니다. 프롬프트를 길게 눌러 직접 복사해 주세요.', 'error');
+    }
+    return;
+  }
+
   if (action === 'jump') {
     const el = document.getElementById(`scene-${sceneId}`);
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -471,6 +527,15 @@ document.addEventListener('input', (e) => {
     app.data = S.setSceneField(app.data, projectId, sceneId, field.dataset.field, field.value);
     persist(false);
     markSaved(field.closest('.scene'));
+    return;
+  }
+
+  const charField = e.target.closest('[data-char-field]');
+  if (charField) {
+    const { project: projectId, char } = charField.dataset;
+    app.data = S.setCharacterField(app.data, projectId, char, charField.dataset.charField, charField.value);
+    persist(false);
+    markSaved(charField.closest('.char-card'));
     return;
   }
 
