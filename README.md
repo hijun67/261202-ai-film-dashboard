@@ -22,11 +22,12 @@ AI 영화·영상 제작 프로젝트(3기기 트랙 · 20부작 연재)를 한�
 ## 기능
 
 - **프로젝트 보드**: 상태 필터(전체 / 진행 중 / 대기 / 완료), 진행률, 회차 구성(20부작) 보드
+- **스토리보드 보관함 (날짜별 · 주제별)**: 회차 스토리보드를 제작 날짜(`date`)와 주제/장르(`topic`)로 모아 보고, 보기 전환(날짜별 · 주제별 · 전체)과 날짜·주제 칩으로 원하는 편만 필터. 카드에서 날짜·주제를 바로 고쳐 저장하고, 회차 프롬프트 5개를 한 번에 복사
 - **캐릭터셋 프롬프트**: 인물별 Google Flow 레퍼런스 시트 영문 프롬프트를 카드로 보여 주고, 한 명씩 또는 전체를 클립보드로 복사
 - **장면 타임라인**: 회차 5장면을 8초 단위 타임라인으로 표시, 클릭하면 해당 장면으로 이동
 - **프롬프트 복사**: 장면별 영문 Flow 프롬프트를 클립보드로 복사 (`navigator.clipboard` + 폴백)
 - **편집·저장**: 프롬프트·메모·장면 상태·기기별 크레딧/별칭/리셋 시각을 `localStorage`에 즉시 저장
-- **장면/프로젝트 추가**: 다이얼로그로 새 장면·프로젝트 추가, 장면 삭제
+- **장면/프로젝트 추가**: 다이얼로그로 새 장면·프로젝트(제작 날짜·주제 포함) 추가, 장면 삭제
 - **기획안**: 작품별 기획안 탭(제목·작성일 2026-12-02·로그라인·단계별 회차 시놉시스·제작 전략)
 - **백업**: JSON 내보내기 / 가져오기, 초기 데이터로 되돌리기
 - **반응형**: PC 1440px · 모바일 390px 다크 시네마틱 UI
@@ -35,10 +36,32 @@ AI 영화·영상 제작 프로젝트(3기기 트랙 · 20부작 연재)를 한�
 
 ```bash
 npm start          # http://localhost:4173 (의존성 없음, node 22)
-npm test           # node:test 단위 테스트 40개
+npm test           # node:test 단위 테스트 54개
 python3 scripts/verify_ui.py                      # 로컬 서버 + Playwright UI 검증·스크린샷
 python3 scripts/verify_ui.py https://ai-film-dashboard.pages.dev /workspace/browser/live live   # 라이브 검증
+python3 scripts/verify_classify.py                # 날짜별·주제별 분류 검증(1440×900 · 390×844)
+python3 scripts/verify_classify.py https://ai-film-dashboard.pages.dev /workspace/browser/afd-live live
 ```
+
+## 데이터 모양 (날짜 · 주제 분류)
+
+```js
+// 작품(project)
+{ id, title, date: '2026-12-03', topic: '크리스마스 드라마', scenes: [...], storyboards: [] }
+
+// 2회차 이후 스토리보드 (매일 10시 제작분이 여기에 쌓인다)
+project.storyboards = [
+  {
+    id, no: 2, title: '2회차 · …', date: '2026-12-04', topic: '크리스마스 드라마', summary: '한 줄 요약',
+    scenes: [ /* 1회차와 같은 장면 모양 5개 */ ],
+  },
+]
+```
+
+- **1회차**는 지금까지처럼 `project.scenes`(편집 중인 현재 스토리보드)이고, 보관함에서는 `project.date` / `project.topic`을 분류로 씁니다.
+- **추가 회차**는 `addStoryboard(state, projectId, { no, date, topic, title, summary, scenes })`로 저장합니다(비운 날짜·주제는 작품 값을 물려받음).
+- 기존 `localStorage` 저장본에는 `mergeSeed`가 비어 있는 `date`·`topic`과 시드의 `storyboards`만 채워 넣고, 사용자가 고친 값은 그대로 둡니다.
+- 분류 조회용 순수 함수: `storyboardsOf` · `allStoryboards` · `filterStoryboards` · `groupStoryboards` · `facetDates` · `facetTopics` · `storyboardStats`.
 
 ## 구조
 
@@ -51,6 +74,7 @@ tests/store.test.mjs
 scripts/serve.mjs  # 로컬 정적 서버
 scripts/verify_live.py  # Playwright 라이브 검증(스크린샷 포함)
 scripts/verify_ui.py    # 로컬/라이브 UI 검증 — 새 작품 카드 · 캐릭터셋 복사 · 두 뷰포트 캡처
+scripts/verify_classify.py  # 날짜별·주제별 분류(보관함) 검증·캡처
 ```
 
 ## 데이터·보안

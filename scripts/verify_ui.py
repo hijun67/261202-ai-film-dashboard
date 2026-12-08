@@ -54,7 +54,11 @@ async def run():
     results = {}
 
     async with async_playwright() as p:
-        browser = await p.chromium.launch(executable_path=CHROME)
+        try:
+            browser = await p.chromium.launch(executable_path=CHROME)
+        except Exception:
+            # 시스템 라이브러리가 빠진 환경에서는 Playwright 기본(headless shell)로 띄운다.
+            browser = await p.chromium.launch()
         ctx = await browser.new_context(viewport={'width': 1440, 'height': 1000})
         await ctx.grant_permissions(['clipboard-read', 'clipboard-write'])
         page = await ctx.new_page()

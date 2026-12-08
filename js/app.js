@@ -8,6 +8,9 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const app = {
   data: null,
   filter: 'all',
+  view: 'date',
+  date: S.ALL,
+  topic: S.ALL,
   planTab: null,
   storage: null,
   saveTimer: null,
@@ -129,12 +132,144 @@ function renderHero() {
 function renderFilters() {
   const bar = $('#filter-bar');
   const labels = { all: '전체', active: '진행 중', waiting: '대기', done: '완료' };
+  const opts = { date: app.date, topic: app.topic };
   bar.innerHTML = S.FILTERS.map((f) => {
-    const count = S.countByFilter(app.data, f.id);
+    const count = S.countByFilter(app.data, f.id, opts);
     return `<button type="button" class="chip" data-action="filter" data-filter="${f.id}" aria-pressed="${app.filter === f.id}">
       ${labels[f.id]}<span class="count">${count}</span>
     </button>`;
   }).join('');
+}
+
+/* ---------------- 렌더: 날짜별·주제별 분류 ---------------- */
+
+function renderTopicOptions() {
+  const list = $('#topic-options');
+  if (!list) return;
+  const used = S.facetTopics(S.allStoryboards(app.data)).map((t) => t.value).filter(Boolean);
+  const values = [...new Set([...S.TOPIC_PRESETS, ...used])];
+  list.innerHTML = values.map((v) => `<option value="${esc(v)}"></option>`).join('');
+}
+
+function classifyChip(action, value, label, count, active) {
+  return `<button type="button" class="chip sm" data-action="${action}" data-value="${esc(value)}" aria-pressed="${active}">
+    ${esc(label)}<span class="count">${count}</span>
+  </button>`;
+}
+
+function renderClassify() {
+  const host = $('#classify');
+  if (!host) return;
+  const all = S.allStoryboards(app.data);
+  const dates = S.facetDates(S.filterStoryboards(all, { date: S.ALL, topic: app.topic }));
+  const topics = S.facetTopics(S.filterStoryboards(all, { date: app.date, topic: S.ALL }));
+  if (app.date !== S.ALL && !dates.some((d) => d.value === app.date)) {
+    dates.push({ value: app.date, count: 0 });
+  }
+  if (app.topic !== S.ALL && !topics.some((t) => t.value === app.topic)) {
+    topics.push({ value: app.topic, count: 0 });
+  }
+  const dateTotal = S.filterStoryboards(all, { date: S.ALL, topic: app.topic }).length;
+  const topicTotal = S.filterStoryboards(all, { date: app.date, topic: S.ALL }).length;
+
+  host.innerHTML = `
+    <div class="classify-row">
+      <span class="classify-label">📅 날짜</span>
+      <div class="chip-row">
+        ${classifyChip('pick-date', S.ALL, '전체', dateTotal, app.date === S.ALL)}
+        ${dates
+          .map((d) => classifyChip('pick-date', d.value, d.value ? S.dateLabel(d.value) : '날짜 미지정', d.count, app.date === d.value))
+          .join('')}
+      </div>
+    </div>
+    <div class="classify-row">
+      <span class="classify-label">🏷 주제</span>
+      <div class="chip-row">
+        ${classifyChip('pick-topic', S.ALL, '전체', topicTotal, app.topic === S.ALL)}
+        ${topics
+          .map((t) => classifyChip('pick-topic', t.value, t.value || '주제 미지정', t.count, app.topic === t.value))
+          .join('')}
+      </div>
+    </div>`;
+}
+
+function renderViewToggle() {
+  const host = $('#view-toggle');
+  if (!host) return;
+  host.innerHTML = S.CLASSIFY_VIEWS.map(
+    (v) => `<button type="button" class="view-btn" data-action="view-mode" data-value="${v.id}" aria-pressed="${app.view === v.id}">${v.label}</button>`,
+  ).join('');
+}
+
+function renderStoryboardCard(sb) {
+  const st = S.storyboardStats(sb);
+  const scenes = sb.scenes
+    .map(
+      (s, i) => `
+      <li class="${s.status === 'done' ? 'is-done' : ''}">
+        <span class="sb-sc-no">SC ${String(i + 1).padStart(2, '0')}</span>
+        <span class="sb-sc-title">${esc(s.title)}</span>
+        <small>${esc(S.timecode(s))}</small>
+      </li>`,
+    )
+    .join('');
+  const data = `data-project="${esc(sb.projectId)}" data-storyboard="${esc(sb.id)}"`;
+  return `
+    <article class="sb-card" data-storyboard="${esc(sb.id)}" data-project="${esc(sb.projectId)}">
+      <div class="sb-top">
+        <span class="sb-no">${esc(sb.no)}회차</span>
+        <span class="sb-topic">${esc(sb.topic || '주제 미지정')}</span>
+        <span class="spacer"></span>
+        <span class="sb-pct">${st.done}/${st.scenes} · ${st.percent}%</span>
+      </div>
+      <h4 class="sb-title">${esc(sb.projectTitle)}</h4>
+      <p class="sb-sub">${esc(sb.title)}${sb.summary ? ` — ${esc(sb.summary)}` : ''}</p>
+      <div class="sb-facts">
+        <span>🎬 ${st.scenes}장면 · ${st.seconds}초</span>
+        <span>📅 ${esc(sb.date || '날짜 미지정')}</span>
+      </div>
+      <ul class="sb-scenes">${scenes}</ul>
+      <div class="sb-edit">
+        <label><span>날짜</span><input type="date" ${data} data-sb-field="date" value="${esc(sb.date)}" /></label>
+        <label><span>주제</span><input type="text" ${data} data-sb-field="topic" list="topic-options" maxlength="30"
+          value="${esc(sb.topic)}" placeholder="예: SF 미스터리" /></label>
+        <span class="saved">저장됨</span>
+      </div>
+      <div class="sb-actions">
+        <button type="button" class="btn tiny" data-action="jump-project" ${data}>📂 프로젝트 열기</button>
+        <button type="button" class="btn tiny" data-action="copy-storyboard" ${data}>📋 프롬프트 ${st.scenes}개 복사</button>
+      </div>
+    </article>`;
+}
+
+function renderArchive() {
+  const host = $('#archive');
+  if (!host) return;
+  const all = S.allStoryboards(app.data);
+  const list = S.filterStoryboards(all, { date: app.date, topic: app.topic });
+  const summary = $('#archive-summary');
+  if (summary) {
+    const dates = S.facetDates(all).length;
+    const topics = S.facetTopics(all).filter((t) => t.value).length;
+    const filtered = app.date !== S.ALL || app.topic !== S.ALL;
+    summary.textContent = filtered
+      ? `${app.date !== S.ALL ? (app.date ? S.dateLabel(app.date) : '날짜 미지정') : '모든 날짜'} · ${app.topic !== S.ALL ? app.topic || '주제 미지정' : '모든 주제'} — ${list.length}편`
+      : `전체 ${all.length}편 · 날짜 ${dates}일 · 주제 ${topics}가지 — 매일 10시에 만드는 회차 스토리보드가 여기에 쌓입니다.`;
+  }
+  if (!list.length) {
+    host.innerHTML = `<div class="empty-scenes">이 날짜·주제의 스토리보드가 없습니다. 위의 <strong>전체</strong> 칩으로 되돌려 보세요.</div>`;
+    return;
+  }
+  const groups = S.groupStoryboards(list, app.view);
+  host.innerHTML = groups
+    .map(
+      (g) => `
+      <section class="sb-group">
+        ${app.view === 'all' ? '' : `<header class="sb-group-head"><h3>${esc(g.label)}</h3><span>${g.count}편</span></header>`}
+        <div class="sb-grid">${g.items.map(renderStoryboardCard).join('')}</div>
+      </section>`,
+    )
+    .join('');
 }
 
 /* ---------------- 렌더: 프로젝트 ---------------- */
@@ -216,6 +351,7 @@ function renderProject(project) {
   const device = app.data.devices.find((d) => d.id === project.deviceId);
   const status = S.PROJECT_STATUS[project.status] || S.PROJECT_STATUS.waiting;
   const duration = S.totalDuration(project);
+  const sbs = S.storyboardsOf(project);
 
   const episodes = project.episodes?.length
     ? `<div class="episodes">
@@ -259,8 +395,11 @@ function renderProject(project) {
           ${project.titleEn ? `<p class="p-en">${esc(project.titleEn)}</p>` : ''}
           <div class="p-meta">
             ${device ? `<span>${device.emoji} ${esc(device.name)} · ${esc(device.alias)}</span>` : '<span>🎬 기기 미지정</span>'}
-            ${project.due ? `<span>📅 ${esc(project.due)}</span>` : ''}
+            ${project.date ? `<button type="button" class="meta-chip" data-action="pick-date" data-value="${esc(project.date)}" title="이 날짜 스토리보드만 보기">📅 ${esc(S.dateLabel(project.date))}</button>` : '<span>📅 날짜 미지정</span>'}
+            ${project.topic ? `<button type="button" class="meta-chip" data-action="pick-topic" data-value="${esc(project.topic)}" title="이 주제만 보기">🏷 ${esc(project.topic)}</button>` : ''}
+            ${project.due && project.due !== project.date ? `<span>⏰ 마감 ${esc(project.due)}</span>` : ''}
             <span>🧩 장면 ${pr.total}개${duration ? ` · ${duration}초` : ''}</span>
+            ${sbs.length > 1 ? `<span>🗂 스토리보드 ${sbs.length}편</span>` : ''}
           </div>
         </div>
         <div class="p-tools">
@@ -286,11 +425,13 @@ function renderProject(project) {
 }
 
 function renderProjects() {
-  const list = S.filterProjects(app.data, app.filter);
+  const opts = { date: app.date, topic: app.topic };
+  const list = S.filterProjects(app.data, app.filter, opts);
   const host = $('#projects');
+  const narrowed = app.date !== S.ALL || app.topic !== S.ALL;
   host.innerHTML = list.length
     ? list.map(renderProject).join('')
-    : `<div class="empty-scenes">이 상태의 프로젝트가 없습니다. 필터를 <strong>전체</strong>로 바꿔 보세요.</div>`;
+    : `<div class="empty-scenes">이 조건의 프로젝트가 없습니다. ${narrowed ? '날짜·주제' : '상태'} 필터를 <strong>전체</strong>로 바꿔 보세요.</div>`;
 }
 
 /* ---------------- 렌더: 기획안 ---------------- */
@@ -413,7 +554,11 @@ function renderDevices() {
 
 function renderAll() {
   renderHero();
+  renderTopicOptions();
+  renderViewToggle();
+  renderClassify();
   renderFilters();
+  renderArchive();
   renderProjects();
   renderPlan();
   renderDevices();
@@ -443,6 +588,58 @@ document.addEventListener('click', async (e) => {
     app.filter = btn.dataset.filter;
     renderFilters();
     renderProjects();
+    return;
+  }
+
+  if (action === 'view-mode') {
+    app.view = btn.dataset.value;
+    renderViewToggle();
+    renderArchive();
+    return;
+  }
+
+  if (action === 'pick-date' || action === 'pick-topic') {
+    const value = btn.dataset.value ?? '';
+    if (action === 'pick-date') app.date = value;
+    else app.topic = value;
+    renderClassify();
+    renderFilters();
+    renderArchive();
+    renderProjects();
+    const parts = [];
+    if (app.date !== S.ALL) parts.push(app.date ? S.dateLabel(app.date) : '날짜 미지정');
+    if (app.topic !== S.ALL) parts.push(app.topic || '주제 미지정');
+    toast(parts.length ? `${parts.join(' · ')}만 모아 봅니다` : '전체 스토리보드를 봅니다');
+    return;
+  }
+
+  if (action === 'jump-project') {
+    const selector = `[data-project-card="${projectId}"]`;
+    let card = document.querySelector(selector);
+    if (!card) {
+      app.date = S.ALL;
+      app.topic = S.ALL;
+      app.filter = 'all';
+      renderAll();
+      card = document.querySelector(selector);
+    }
+    card?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    card?.classList.add('flash');
+    setTimeout(() => card?.classList.remove('flash'), 1200);
+    return;
+  }
+
+  if (action === 'copy-storyboard') {
+    const storyboard = S.findStoryboard(app.data, projectId, btn.dataset.storyboard);
+    const ok = await copyText(S.storyboardPromptText(storyboard));
+    if (ok) {
+      toast(`${storyboard?.projectTitle || '스토리보드'} 프롬프트 ${storyboard?.scenes.length || 0}개를 복사했습니다`);
+      const label = btn.textContent;
+      btn.textContent = '✅ 복사됨';
+      setTimeout(() => { btn.textContent = label; }, 1600);
+    } else {
+      toast('복사하지 못했습니다. 프롬프트가 비어 있는지 확인해 주세요.', 'error');
+    }
     return;
   }
 
@@ -521,6 +718,16 @@ document.addEventListener('click', async (e) => {
 
 /* 프롬프트 · 메모 입력 (재렌더 없이 저장) */
 document.addEventListener('input', (e) => {
+  const sbField = e.target.closest('[data-sb-field]');
+  if (sbField) {
+    if (sbField.dataset.sbField === 'date') return; // 날짜는 change에서 한 번에 처리
+    const { project: pid, storyboard: sbId } = sbField.dataset;
+    app.data = S.setStoryboardField(app.data, pid, sbId, sbField.dataset.sbField, sbField.value);
+    persist(false);
+    markSaved(sbField.closest('.sb-card'));
+    return;
+  }
+
   const field = e.target.closest('[data-field]');
   if (field) {
     const { project: projectId, scene: sceneId } = field.dataset;
@@ -556,6 +763,20 @@ document.addEventListener('input', (e) => {
 });
 
 document.addEventListener('change', (e) => {
+  const sbField = e.target.closest('[data-sb-field]');
+  if (sbField) {
+    const { project: pid, storyboard: sbId } = sbField.dataset;
+    app.data = S.setStoryboardField(app.data, pid, sbId, sbField.dataset.sbField, sbField.value);
+    persist();
+    renderTopicOptions();
+    renderClassify();
+    renderFilters();
+    renderArchive();
+    renderProjects();
+    toast('스토리보드 분류를 저장했습니다');
+    return;
+  }
+
   const devField = e.target.closest('[data-device-field]');
   if (!devField) return;
   const deviceId = devField.closest('[data-device]').dataset.device;
@@ -581,6 +802,8 @@ function openProjectDialog() {
   select.innerHTML = app.data.devices
     .map((d) => `<option value="${esc(d.id)}">${esc(d.emoji)} ${esc(d.name)} — ${esc(d.alias)}</option>`)
     .join('');
+  const dateInput = form.querySelector('[name="date"]');
+  if (dateInput) dateInput.value = S.todayStamp();
   $('#project-dialog').showModal();
 }
 
@@ -605,6 +828,8 @@ $('#project-form').addEventListener('submit', (e) => {
     character: fd.get('character'),
     deviceId: fd.get('deviceId'),
     status: fd.get('status'),
+    date: fd.get('date'),
+    topic: fd.get('topic'),
     notes: fd.get('notes'),
   });
   const created = app.data.projects[0];
@@ -675,6 +900,9 @@ $('#btn-reset').addEventListener('click', () => {
   if (!confirm('이 브라우저에 저장된 수정 내용을 모두 지우고 2026-12-02 기준 초기 데이터로 되돌릴까요?')) return;
   S.clearState(app.storage);
   app.data = S.seedState();
+  app.date = S.ALL;
+  app.topic = S.ALL;
+  app.filter = 'all';
   persist();
   renderAll();
   toast('초기 데이터로 되돌렸습니다');

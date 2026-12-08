@@ -4,7 +4,7 @@
  */
 
 export const STORAGE_KEY = 'ai-film-dashboard:v1';
-export const STATE_VERSION = 1;
+export const STATE_VERSION = 2;
 export const BASE_TIME = '2026-12-02T00:59:00+09:00';
 
 /** 2026-12-02 확정 연재 규격: 총 10부작 · 회당 40초(8초 × 5장면) · 하루 50크레딧 */
@@ -157,6 +157,8 @@ export function seedState() {
         id: 'seoul-2099',
         title: '서울 2099: 마지막 전파',
         titleEn: 'Seoul 2099: The Last Signal',
+        date: '2026-12-02',
+        topic: 'SF 미스터리',
         status: 'active',
         kind: 'film',
         deviceId: 'iphone',
@@ -264,6 +266,8 @@ export function seedState() {
         id: '3am-bus',
         title: '새벽 3시, 마지막 버스',
         titleEn: 'The 3 AM Bus',
+        date: '2026-12-02',
+        topic: '범죄 스릴러',
         status: 'waiting',
         kind: 'film',
         deviceId: 'office',
@@ -371,6 +375,8 @@ export function seedState() {
         id: 'xmas-bells',
         title: '12월 24일, 서울의 종소리',
         titleEn: 'Christmas Bells of Seoul',
+        date: '2026-12-02',
+        topic: '크리스마스 드라마',
         status: 'waiting',
         kind: 'film',
         deviceId: 'home',
@@ -479,6 +485,8 @@ export function seedState() {
         id: 'apgujeong-guest',
         title: '압구정의 작은 손님',
         titleEn: 'A Small Guest in Apgujeong',
+        date: '2026-12-03',
+        topic: '크리스마스 드라마',
         status: 'waiting',
         kind: 'film',
         deviceId: '',
@@ -568,6 +576,8 @@ export function seedState() {
         id: 'matrix-code-return',
         title: '매트릭스: 코드의 귀환',
         titleEn: 'The Matrix: Return of the Code',
+        date: '2026-12-03',
+        topic: '사이버펑크 SF',
         status: 'waiting',
         kind: 'film',
         deviceId: '',
@@ -657,6 +667,8 @@ export function seedState() {
         id: 'byeok-tree-shorts',
         title: '벽트리 쇼츠 2개',
         titleEn: '',
+        date: '2026-12-02',
+        topic: '숏폼',
         status: 'waiting',
         kind: 'shorts',
         deviceId: '',
@@ -670,6 +682,8 @@ export function seedState() {
         id: 'yearend-tax-shorts',
         title: '연말정산 30초 재테크 쇼츠',
         titleEn: '',
+        date: '',
+        topic: '숏폼',
         status: 'done',
         kind: 'shorts',
         deviceId: '',
@@ -683,6 +697,8 @@ export function seedState() {
         id: 'styrofoam-cones-shorts',
         title: '스티로폼 쇼츠 · cones.asia AI 에이전트 쇼츠',
         titleEn: '',
+        date: '',
+        topic: '숏폼',
         status: 'done',
         kind: 'shorts',
         deviceId: '',
@@ -696,6 +712,8 @@ export function seedState() {
         id: 'arrakis-prime',
         title: 'Arrakis Prime',
         titleEn: 'Arrakis Prime',
+        date: '2026-12-02',
+        topic: 'SF 어드벤처',
         status: 'hold',
         kind: 'film',
         deviceId: '',
@@ -1156,6 +1174,8 @@ export function addProject(state, partial = {}) {
     id: uid('project'),
     title: str(partial.title) || '새 프로젝트',
     titleEn: str(partial.titleEn),
+    date: normalizeDate(partial.date) || todayStamp(),
+    topic: str(partial.topic),
     status: PROJECT_STATUS[partial.status] ? partial.status : 'waiting',
     kind: partial.kind === 'shorts' ? 'shorts' : 'film',
     deviceId: str(partial.deviceId),
@@ -1164,6 +1184,7 @@ export function addProject(state, partial = {}) {
     due: str(partial.due),
     notes: str(partial.notes) ? [str(partial.notes)] : [],
     characters: [],
+    storyboards: [],
     scenes: [],
   };
   next.projects.unshift(project);
@@ -1186,21 +1207,294 @@ export function updateDevice(state, deviceId, patch) {
 }
 
 /* ------------------------------------------------------------------ */
+/* 날짜 · 주제 분류 (2026-12-08 추가)                                 */
+/* ------------------------------------------------------------------ */
+
+/** 분류 보기 전환: 날짜별 / 주제별 / 전체 */
+export const CLASSIFY_VIEWS = [
+  { id: 'date', label: '날짜별' },
+  { id: 'topic', label: '주제별' },
+  { id: 'all', label: '전체' },
+];
+
+/** 필터에서 "가리지 않음"을 뜻하는 값. */
+export const ALL = 'all';
+
+/** 새 프로젝트 다이얼로그·주제 입력에서 제안하는 기본 주제/장르. */
+export const TOPIC_PRESETS = [
+  'SF 미스터리',
+  '범죄 스릴러',
+  '크리스마스 드라마',
+  '사이버펑크 SF',
+  'SF 어드벤처',
+  '숏폼',
+];
+
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+/** '2026.12.3' · '2026/12/03' · '2026-12-03' · '2026-12-03T10:00' → '2026-12-03'. 형식이 아니면 ''. */
+export function normalizeDate(value) {
+  const raw = str(value).trim();
+  if (!raw) return '';
+  const m = raw.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+  if (!m) return '';
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return '';
+  return `${m[1]}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+/** 오늘 날짜를 'YYYY-MM-DD'로 (기기 시간대 기준). */
+export function todayStamp(now = new Date()) {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** '2026-12-03' → '2026-12-03 (목)' */
+export function dateLabel(value) {
+  const d = normalizeDate(value);
+  if (!d) return '날짜 미지정';
+  const [y, m, day] = d.split('-').map(Number);
+  const at = new Date(Date.UTC(y, m - 1, day));
+  return `${d} (${WEEKDAYS[at.getUTCDay()]})`;
+}
+
+const primaryStoryboardId = (projectId) => `${projectId}-sb1`;
+
+/**
+ * 한 작품의 회차 스토리보드 목록.
+ * - 1회차는 지금까지처럼 `project.scenes`(편집 중인 현재 스토리보드)
+ * - 2회차 이후는 `project.storyboards[]`(매일 10시 자동 제작분)
+ * 두 곳을 같은 모양으로 돌려주므로 날짜별·주제별 분류에서 한 줄로 다룰 수 있다.
+ */
+export function storyboardsOf(project) {
+  if (!project || typeof project !== 'object') return [];
+  const list = [];
+  const scenes = Array.isArray(project.scenes) ? project.scenes : [];
+  if (scenes.length) {
+    const ep1 = (Array.isArray(project.episodes) ? project.episodes : []).find((e) => num(e.no, 1) === 1);
+    const synopsis = str(ep1?.title);
+    list.push({
+      id: primaryStoryboardId(str(project.id)),
+      projectId: str(project.id),
+      projectTitle: str(project.title),
+      no: 1,
+      title: synopsis ? `1회차 · ${synopsis}` : '1회차 스토리보드',
+      date: normalizeDate(project.date),
+      topic: str(project.topic),
+      summary: '',
+      scenes,
+      primary: true,
+    });
+  }
+  const extra = Array.isArray(project.storyboards) ? project.storyboards : [];
+  extra.forEach((sb, i) => {
+    const no = Math.max(2, num(sb?.no, i + 2));
+    list.push({
+      id: str(sb?.id) || `${str(project.id)}-sb${no}`,
+      projectId: str(project.id),
+      projectTitle: str(project.title),
+      no,
+      title: str(sb?.title) || `${no}회차 스토리보드`,
+      date: normalizeDate(sb?.date) || normalizeDate(project.date),
+      topic: str(sb?.topic) || str(project.topic),
+      summary: str(sb?.summary),
+      scenes: Array.isArray(sb?.scenes) ? sb.scenes : [],
+      primary: false,
+    });
+  });
+  return list;
+}
+
+/** 스토리보드 한 편의 장면 수·길이·완료 수. */
+export function storyboardStats(storyboard) {
+  const scenes = Array.isArray(storyboard?.scenes) ? storyboard.scenes : [];
+  const done = scenes.filter((s) => s.status === 'done').length;
+  const seconds = scenes.reduce((max, s) => Math.max(max, num(s.end)), 0);
+  return {
+    scenes: scenes.length,
+    done,
+    seconds,
+    percent: scenes.length ? Math.round((done / scenes.length) * 100) : 0,
+  };
+}
+
+/** 최신 제작 날짜 → 작품명 → 회차 순. */
+export function sortStoryboards(list) {
+  return [...(Array.isArray(list) ? list : [])].sort((a, b) => {
+    const da = normalizeDate(a?.date) || '0000-00-00';
+    const db = normalizeDate(b?.date) || '0000-00-00';
+    if (da !== db) return da < db ? 1 : -1;
+    const pa = str(a?.projectTitle);
+    const pb = str(b?.projectTitle);
+    if (pa !== pb) return pa.localeCompare(pb, 'ko');
+    return num(a?.no, 1) - num(b?.no, 1);
+  });
+}
+
+/** 전체 작품의 스토리보드를 한 목록으로 (최신 날짜 먼저). */
+export function allStoryboards(state) {
+  const list = [];
+  for (const project of Array.isArray(state?.projects) ? state.projects : []) {
+    list.push(...storyboardsOf(project));
+  }
+  return sortStoryboards(list);
+}
+
+/** 날짜·주제 필터 한 건 판정. opts의 값이 'all'이면 그 축은 가리지 않는다. */
+export function matchesClassification(item, opts = {}) {
+  const date = opts?.date ?? ALL;
+  const topic = opts?.topic ?? ALL;
+  if (date !== ALL && normalizeDate(item?.date) !== normalizeDate(date)) return false;
+  if (topic !== ALL && str(item?.topic).trim() !== str(topic).trim()) return false;
+  return true;
+}
+
+/** 작품 카드 판정 — 작품 자체의 날짜·주제 또는 그 안의 스토리보드 중 하나라도 맞으면 보여 준다. */
+export function matchesProjectClassification(project, opts = {}) {
+  if (matchesClassification(project, opts)) return true;
+  return storyboardsOf(project).some((sb) => matchesClassification(sb, opts));
+}
+
+/** 스토리보드 목록을 날짜·주제로 거른다. */
+export function filterStoryboards(list, opts = {}) {
+  return sortStoryboards((Array.isArray(list) ? list : []).filter((sb) => matchesClassification(sb, opts)));
+}
+
+/** 날짜 칩: 최신 날짜 먼저, 날짜 없는 항목은 맨 뒤. [{ value, count }] */
+export function facetDates(list) {
+  const counts = new Map();
+  for (const sb of Array.isArray(list) ? list : []) {
+    const key = normalizeDate(sb?.date);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([value, count]) => ({ value, count }))
+    .sort((a, b) => {
+      if (!a.value) return 1;
+      if (!b.value) return -1;
+      return a.value < b.value ? 1 : a.value > b.value ? -1 : 0;
+    });
+}
+
+/** 주제 칩: 편수가 많은 주제 먼저, 같으면 가나다순. [{ value, count }] */
+export function facetTopics(list) {
+  const counts = new Map();
+  for (const sb of Array.isArray(list) ? list : []) {
+    const key = str(sb?.topic).trim();
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([value, count]) => ({ value, count }))
+    .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'ko'));
+}
+
+/** 보기 모드(date/topic/all)대로 묶는다. [{ key, label, count, items }] */
+export function groupStoryboards(list, mode = 'date') {
+  const sorted = sortStoryboards(list);
+  if (mode !== 'date' && mode !== 'topic') {
+    return [{ key: ALL, label: '전체 스토리보드', count: sorted.length, items: sorted }];
+  }
+  const map = new Map();
+  for (const sb of sorted) {
+    const key = mode === 'date' ? normalizeDate(sb?.date) : str(sb?.topic).trim();
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(sb);
+  }
+  const groups = [...map.entries()].map(([key, items]) => ({
+    key,
+    label: mode === 'date' ? dateLabel(key) : key || '주제 미지정',
+    count: items.length,
+    items,
+  }));
+  if (mode === 'topic') groups.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'ko'));
+  return groups;
+}
+
+/** 스토리보드의 장면 프롬프트를 Flow에 차례로 붙여넣기 좋은 한 덩어리로. */
+export function storyboardPromptText(storyboard) {
+  const scenes = Array.isArray(storyboard?.scenes) ? storyboard.scenes : [];
+  return scenes
+    .map((s, i) => `[SC ${String(i + 1).padStart(2, '0')} · ${str(s.title)}]\n${str(s.prompt)}`)
+    .join('\n\n');
+}
+
+/** id로 스토리보드 한 건 찾기 (1회차 = project.scenes 기준). */
+export function findStoryboard(state, projectId, storyboardId) {
+  const project = (Array.isArray(state?.projects) ? state.projects : []).find((p) => p.id === projectId);
+  return storyboardsOf(project).find((sb) => sb.id === storyboardId) || null;
+}
+
+/** 새 회차 스토리보드를 저장한다. 날짜·주제를 비우면 작품의 분류를 물려받는다. */
+export function addStoryboard(state, projectId, partial = {}) {
+  const next = clone(state);
+  const project = next.projects.find((x) => x.id === projectId);
+  if (!project) return state;
+  if (!Array.isArray(project.storyboards)) project.storyboards = [];
+  const used = new Set(project.storyboards.map((sb, i) => num(sb.no, i + 2)));
+  let no = num(partial.no, 0);
+  if (no < 2) {
+    no = 2;
+    while (used.has(no)) no += 1;
+  }
+  const scenes = (Array.isArray(partial.scenes) ? partial.scenes : [])
+    .filter((s) => s && typeof s === 'object')
+    .map((s, i) => normalizeScene(s, i));
+  project.storyboards.push({
+    id: str(partial.id) || uid(`${projectId}-sb`),
+    no,
+    title: str(partial.title) || `${no}회차 스토리보드`,
+    date: normalizeDate(partial.date) || normalizeDate(project.date),
+    topic: str(partial.topic) || str(project.topic),
+    summary: str(partial.summary),
+    scenes,
+  });
+  project.storyboards.sort((a, b) => num(a.no) - num(b.no));
+  return touch(next);
+}
+
+const STORYBOARD_FIELDS = ['date', 'topic', 'title', 'summary'];
+
+/** 스토리보드 카드에서 날짜·주제를 고친다. 1회차는 작품 자체의 분류를 고친다. */
+export function setStoryboardField(state, projectId, storyboardId, field, value) {
+  if (!STORYBOARD_FIELDS.includes(field)) return state;
+  const next = clone(state);
+  const project = next.projects.find((x) => x.id === projectId);
+  if (!project) return state;
+  if (storyboardId === primaryStoryboardId(str(project.id))) {
+    if (field === 'date') project.date = normalizeDate(value);
+    else if (field === 'topic') project.topic = str(value);
+    else return state;
+    return touch(next);
+  }
+  const sb = (Array.isArray(project.storyboards) ? project.storyboards : []).find((x) => x.id === storyboardId);
+  if (!sb) return state;
+  if (field === 'date') sb.date = normalizeDate(value);
+  else sb[field] = str(value);
+  return touch(next);
+}
+
+/* ------------------------------------------------------------------ */
 /* 필터 · 다음 작업                                                   */
 /* ------------------------------------------------------------------ */
 
-export function filterProjects(state, filter = 'all') {
+export function filterProjects(state, filter = 'all', opts = null) {
   const order = { active: 0, waiting: 1, hold: 2, done: 3 };
   const list = [...state.projects].sort(
     (a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9),
   );
-  if (filter === 'all') return list;
-  if (filter === 'waiting') return list.filter((p) => p.status === 'waiting' || p.status === 'hold');
-  return list.filter((p) => p.status === filter);
+  const matched = opts && (opts.date !== ALL || opts.topic !== ALL)
+    ? list.filter((p) => matchesProjectClassification(p, opts))
+    : list;
+  if (filter === 'all') return matched;
+  if (filter === 'waiting') return matched.filter((p) => p.status === 'waiting' || p.status === 'hold');
+  return matched.filter((p) => p.status === filter);
 }
 
-export function countByFilter(state, filter) {
-  return filterProjects(state, filter).length;
+export function countByFilter(state, filter, opts = null) {
+  return filterProjects(state, filter, opts).length;
 }
 
 /** 진행 중 프로젝트의 첫 미완료 장면 = 지금 만들 차례. */
@@ -1237,6 +1531,23 @@ export function loadState(storage) {
 /** 저장본에 없는 시드 프로젝트·기기·기획안을 채워 넣는다 (사용자가 지운 것은 되살리지 않는다). */
 export function mergeSeed(saved, seed = seedState()) {
   const next = normalize(saved);
+  const seedProjects = new Map((seed?.projects || []).map((p) => [p.id, p]));
+  // 새 분류 메타(date · topic · storyboards)는 비어 있을 때만 시드에서 채운다.
+  for (const project of next.projects) {
+    const from = seedProjects.get(project.id);
+    if (!from) continue;
+    if (!project.date) project.date = normalizeDate(from.date);
+    if (!project.topic) project.topic = str(from.topic);
+    const haveIds = new Set(project.storyboards.map((sb) => sb.id));
+    const haveNos = new Set(project.storyboards.map((sb) => num(sb.no)));
+    (Array.isArray(from.storyboards) ? from.storyboards : []).forEach((raw, i) => {
+      const sb = normalizeStoryboard(raw, i);
+      if (!sb) return;
+      if (haveIds.has(sb.id) || haveNos.has(sb.no)) return;
+      project.storyboards.push(sb);
+    });
+    project.storyboards.sort((a, b) => num(a.no) - num(b.no));
+  }
   const projectIds = new Set(next.projects.map((p) => p.id));
   for (const p of seed.projects) if (!projectIds.has(p.id)) next.projects.push(p);
   const deviceIds = new Set(next.devices.map((d) => d.id));
@@ -1286,6 +1597,8 @@ export function normalize(data) {
       id: str(p.id) || uid('project'),
       title: str(p.title),
       titleEn: str(p.titleEn),
+      date: normalizeDate(p.date),
+      topic: str(p.topic),
       status: PROJECT_STATUS[p.status] ? p.status : 'waiting',
       kind: p.kind === 'shorts' ? 'shorts' : 'film',
       deviceId: str(p.deviceId),
@@ -1308,22 +1621,13 @@ export function normalize(data) {
             .filter((e) => e && typeof e === 'object')
             .map((e, i) => ({ no: num(e.no, i + 1), stage: str(e.stage), title: str(e.title) }))
         : [],
+      storyboards: Array.isArray(p.storyboards)
+        ? p.storyboards.map((sb, i) => normalizeStoryboard(sb, i)).filter(Boolean)
+        : [],
       notes: Array.isArray(p.notes) ? p.notes.map((n) => str(n)).filter(Boolean) : [],
       scenes: scenes
         .filter((s) => s && typeof s === 'object')
-        .map((s, i) => ({
-          id: str(s.id) || uid('scene'),
-          title: str(s.title) || `장면 ${i + 1}`,
-          start: Math.max(0, num(s.start, i * 8)),
-          end: Math.max(0, num(s.end, (i + 1) * 8)),
-          camera: str(s.camera),
-          lighting: str(s.lighting),
-          narration: str(s.narration),
-          dialogue: str(s.dialogue),
-          prompt: str(s.prompt),
-          status: s.status === 'done' ? 'done' : 'pending',
-          memo: str(s.memo),
-        })),
+        .map((s, i) => normalizeScene(s, i)),
     });
   }
   const devices = Array.isArray(data?.devices) ? data.devices : [];
@@ -1352,6 +1656,41 @@ export function normalize(data) {
   if (state.devices.length === 0) state.devices = base.devices;
   if (state.plans.length === 0) state.plans = base.plans;
   return state;
+}
+
+function normalizeScene(s, i = 0) {
+  return {
+    id: str(s?.id) || uid('scene'),
+    title: str(s?.title) || `장면 ${i + 1}`,
+    start: Math.max(0, num(s?.start, i * 8)),
+    end: Math.max(0, num(s?.end, (i + 1) * 8)),
+    camera: str(s?.camera),
+    lighting: str(s?.lighting),
+    narration: str(s?.narration),
+    dialogue: str(s?.dialogue),
+    prompt: str(s?.prompt),
+    status: s?.status === 'done' ? 'done' : 'pending',
+    memo: str(s?.memo),
+  };
+}
+
+/** 2회차 이후 스토리보드 한 건 — 장면이 하나도 없으면 버린다. */
+function normalizeStoryboard(sb, index = 0) {
+  if (!sb || typeof sb !== 'object') return null;
+  const no = Math.max(2, num(sb.no, index + 2));
+  const scenes = Array.isArray(sb.scenes)
+    ? sb.scenes.filter((s) => s && typeof s === 'object').map((s, i) => normalizeScene(s, i))
+    : [];
+  if (!scenes.length) return null;
+  return {
+    id: str(sb.id) || uid('storyboard'),
+    no,
+    title: str(sb.title) || `${no}회차 스토리보드`,
+    date: normalizeDate(sb.date),
+    topic: str(sb.topic),
+    summary: str(sb.summary),
+    scenes,
+  };
 }
 
 function normalizeSpec(spec) {
