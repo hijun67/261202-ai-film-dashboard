@@ -511,7 +511,7 @@ test('분류: 스토리보드 목록은 1회차(project.scenes)와 추가 회차
   const s = seed();
   const seoul = byId(s, 'seoul-2099');
   const list = S.storyboardsOf(seoul);
-  assert.equal(list.length, 2, '1회차(project.scenes) + 시드 2회차');
+  assert.equal(list.length, 3, '1회차(project.scenes) + 시드 2·3회차');
   assert.equal(list[0].id, 'seoul-2099-sb1');
   assert.equal(list[0].no, 1);
   assert.equal(list[0].primary, true);
@@ -523,45 +523,50 @@ test('분류: 스토리보드 목록은 1회차(project.scenes)와 추가 회차
   assert.equal(list[1].no, 2);
   assert.equal(list[1].date, '2026-12-09');
   assert.equal(list[1].primary, false);
+  assert.equal(list[2].no, 3);
+  assert.equal(list[2].date, '2026-12-10');
 
-  const withEp3 = S.addStoryboard(s, 'seoul-2099', { no: 3, date: '2026-12-10', scenes: scenes5('e3') });
-  const three = S.storyboardsOf(byId(withEp3, 'seoul-2099'));
-  assert.equal(three.length, 3);
-  assert.equal(three[2].no, 3);
-  assert.equal(three[2].date, '2026-12-10');
-  assert.equal(three[2].primary, false);
+  const withEp4 = S.addStoryboard(s, 'seoul-2099', { no: 4, date: '2026-12-11', scenes: scenes5('e4') });
+  const four = S.storyboardsOf(byId(withEp4, 'seoul-2099'));
+  assert.equal(four.length, 4);
+  assert.equal(four[3].no, 4);
+  assert.equal(four[3].date, '2026-12-11');
+  assert.equal(four[3].primary, false);
   assert.deepEqual(
-    S.storyboardStats(three[2]),
+    S.storyboardStats(four[3]),
     { scenes: 5, done: 0, seconds: 40, percent: 0 },
   );
 
   const all = S.allStoryboards(seed());
-  assert.equal(all.length, 9, '장면이 있는 6작품의 1회차 + 12-09 3편');
+  assert.equal(all.length, 12, '장면이 있는 6작품의 1회차 6편 + 12-09·12-10 각 3편');
   assert.equal(all.filter((sb) => sb.date === '2026-12-03').length, 2);
   assert.equal(all.filter((sb) => sb.date === '2026-12-02').length, 4);
   assert.equal(all.filter((sb) => sb.date === '2026-12-09').length, 3);
-  assert.equal(all[0].date, '2026-12-09', '최신 날짜가 먼저 온다');
+  assert.equal(all.filter((sb) => sb.date === '2026-12-10').length, 3);
+  assert.equal(all[0].date, '2026-12-10', '최신 날짜가 먼저 온다');
 });
 
 test('분류: 날짜별 그룹은 최신 날짜 먼저, 주제별 그룹은 편수 많은 순', () => {
   let s = seed();
-  s = S.addStoryboard(s, 'seoul-2099', { no: 2, date: '2026-12-05', topic: 'SF 미스터리', scenes: scenes5('a') });
-  s = S.addStoryboard(s, '3am-bus', { no: 2, date: '2026-12-05', topic: '범죄 스릴러', scenes: scenes5('b') });
-  s = S.addStoryboard(s, 'xmas-bells', { no: 2, date: '2026-12-05', topic: '크리스마스 드라마', scenes: scenes5('c') });
+  s = S.addStoryboard(s, 'seoul-2099', { no: 4, date: '2026-12-05', topic: 'SF 미스터리', scenes: scenes5('a') });
+  s = S.addStoryboard(s, '3am-bus', { no: 4, date: '2026-12-05', topic: '범죄 스릴러', scenes: scenes5('b') });
+  s = S.addStoryboard(s, 'xmas-bells', { no: 4, date: '2026-12-05', topic: '크리스마스 드라마', scenes: scenes5('c') });
 
   const all = S.allStoryboards(s);
   const byDate = S.groupStoryboards(all, 'date');
-  assert.equal(byDate[0].key, '2026-12-09');
+  assert.equal(byDate[0].key, '2026-12-10');
   assert.equal(byDate[0].count, 3);
-  assert.equal(byDate[1].key, '2026-12-05');
+  assert.equal(byDate[1].key, '2026-12-09');
   assert.equal(byDate[1].count, 3);
-  assert.match(byDate[1].label, /^2026-12-05 \(/);
-  assert.equal(byDate[2].key, '2026-12-03');
+  assert.equal(byDate[2].key, '2026-12-05');
+  assert.equal(byDate[2].count, 3);
+  assert.match(byDate[2].label, /^2026-12-05 \(/);
+  assert.equal(byDate[3].key, '2026-12-03');
   assert.equal(byDate[byDate.length - 1].key, '2026-12-02');
 
   const byTopic = S.groupStoryboards(all, 'topic');
   assert.equal(byTopic[0].label, '크리스마스 드라마');
-  assert.equal(byTopic[0].count, 4);
+  assert.equal(byTopic[0].count, 5);
   for (let i = 1; i < byTopic.length; i += 1) assert.ok(byTopic[i - 1].count >= byTopic[i].count);
 
   const flat = S.groupStoryboards(all, 'all');
@@ -571,19 +576,21 @@ test('분류: 날짜별 그룹은 최신 날짜 먼저, 주제별 그룹은 편�
 
 test('분류: 날짜 칩·주제 칩은 최신 날짜·많은 편수 순으로 개수를 센다', () => {
   let s = seed();
-  s = S.addStoryboard(s, 'seoul-2099', { no: 2, date: '2026-12-05', topic: 'SF 미스터리', scenes: scenes5('a') });
+  s = S.addStoryboard(s, 'seoul-2099', { no: 4, date: '2026-12-05', topic: 'SF 미스터리', scenes: scenes5('a') });
   const all = S.allStoryboards(s);
 
   const dates = S.facetDates(all);
-  assert.deepEqual(dates[0], { value: '2026-12-09', count: 3 });
-  assert.deepEqual(dates[1], { value: '2026-12-05', count: 1 });
-  assert.deepEqual(dates[2], { value: '2026-12-03', count: 2 });
-  assert.deepEqual(dates[3], { value: '2026-12-02', count: 4 });
+  assert.deepEqual(dates[0], { value: '2026-12-10', count: 3 });
+  assert.deepEqual(dates[1], { value: '2026-12-09', count: 3 });
+  assert.deepEqual(dates[2], { value: '2026-12-05', count: 1 });
+  assert.deepEqual(dates[3], { value: '2026-12-03', count: 2 });
+  assert.deepEqual(dates[4], { value: '2026-12-02', count: 4 });
 
   const topics = S.facetTopics(all);
-  assert.deepEqual(topics[0], { value: '크리스마스 드라마', count: 3 });
+  for (let i = 1; i < topics.length; i += 1) assert.ok(topics[i - 1].count >= topics[i].count);
   assert.equal(topics.reduce((sum, t) => sum + t.count, 0), all.length);
-  assert.equal(topics.find((t) => t.value === 'SF 미스터리').count, 3);
+  assert.equal(topics.find((t) => t.value === '크리스마스 드라마').count, 4);
+  assert.equal(topics.find((t) => t.value === 'SF 미스터리').count, 4);
 });
 
 test('분류: 날짜·주제 필터로 원하는 스토리보드만 모은다', () => {
@@ -593,10 +600,10 @@ test('분류: 날짜·주제 필터로 원하는 스토리보드만 모은다', 
   assert.ok(only03.every((sb) => sb.date === '2026-12-03'));
 
   const xmas = S.filterStoryboards(all, { topic: '크리스마스 드라마' });
-  assert.equal(xmas.length, 3, '12-09 2회차까지 포함');
+  assert.equal(xmas.length, 4, '《12월 24일》 1·2·3회차 + 《압구정의 작은 손님》');
   assert.deepEqual(
     xmas.map((sb) => sb.projectId).sort(),
-    ['apgujeong-guest', 'xmas-bells', 'xmas-bells'],
+    ['apgujeong-guest', 'xmas-bells', 'xmas-bells', 'xmas-bells'],
   );
 
   const both = S.filterStoryboards(all, { date: '2026-12-03', topic: '사이버펑크 SF' });
@@ -626,20 +633,20 @@ test('분류: 작품 카드도 날짜·주제 또는 소속 스토리보드로 �
 
 test('addStoryboard: 새 회차를 저장하고 날짜·주제를 작품에서 물려받는다', () => {
   const s = seed();
-  const next = S.addStoryboard(s, '3am-bus', { title: '3회차 · 시화 공단 방면', scenes: scenes5('e3') });
+  const next = S.addStoryboard(s, '3am-bus', { no: 4, title: '4회차 · 시화 공단 방면', scenes: scenes5('e4') });
   const p = byId(next, '3am-bus');
-  assert.equal(p.storyboards.length, 2, '시드 2회차 + 새 3회차');
-  const sb = p.storyboards.find((x) => x.no === 3);
-  assert.equal(sb.title, '3회차 · 시화 공단 방면');
+  assert.equal(p.storyboards.length, 3, '시드 2·3회차 + 새 4회차');
+  const sb = p.storyboards.find((x) => x.no === 4);
+  assert.equal(sb.title, '4회차 · 시화 공단 방면');
   assert.equal(sb.date, '2026-12-02', '날짜를 비우면 작품 제작일을 물려받는다');
   assert.equal(sb.topic, '범죄 스릴러');
   assert.equal(sb.scenes.length, 5);
   assert.equal(sb.scenes[0].start, 0);
   assert.equal(sb.scenes[4].end, 40);
-  assert.equal(byId(s, '3am-bus').storyboards.length, 1, '원본은 그대로다');
+  assert.equal(byId(s, '3am-bus').storyboards.length, 2, '원본은 그대로다');
 
-  const twice = S.addStoryboard(next, '3am-bus', { scenes: scenes5('e4') });
-  assert.deepEqual(byId(twice, '3am-bus').storyboards.map((x) => x.no), [2, 3, 4]);
+  const twice = S.addStoryboard(next, '3am-bus', { scenes: scenes5('e5') });
+  assert.deepEqual(byId(twice, '3am-bus').storyboards.map((x) => x.no), [2, 3, 4, 5]);
   assert.equal(S.addStoryboard(s, 'no-such-project', {}), s);
 });
 
@@ -699,8 +706,9 @@ test('mergeSeed: 저장본에 없는 날짜·주제·추가 스토리보드를 �
   const seoul = byId(merged, 'seoul-2099');
   assert.equal(seoul.date, '2026-12-02', '비어 있던 날짜를 시드에서 채운다');
   assert.equal(seoul.topic, 'SF 미스터리');
-  assert.equal(seoul.storyboards.length, 2, '시드 2회차 + 주입한 2회차');
+  assert.equal(seoul.storyboards.length, 3, '시드 2·3회차 + 주입한 2회차');
   assert.ok(seoul.storyboards.some((sb) => sb.no === 2));
+  assert.ok(seoul.storyboards.some((sb) => sb.no === 3));
   assert.ok(merged.projects.some((p) => p.id === 'xmas-bells'));
   assert.equal(merged.projects.filter((p) => p.id === 'seoul-2099').length, 1);
 
@@ -744,8 +752,8 @@ test('12-09 제작: 메인 3트랙에 2회차 스토리보드가 날짜·주제�
   };
   for (const [id, want] of Object.entries(expected)) {
     const p = byId(s, id);
-    assert.equal(p.storyboards.length, 1, `${id} 2회차 1편`);
-    const sb = p.storyboards[0];
+    assert.equal(p.storyboards.length, 2, `${id} 2·3회차 각 1편`);
+    const sb = p.storyboards.find((x) => x.no === want.no);
     assert.equal(sb.no, want.no);
     assert.equal(sb.date, '2026-12-09', `${id} 제작 날짜`);
     assert.equal(sb.topic, want.topic, `${id} 주제는 작품 분류를 따른다`);
@@ -772,21 +780,21 @@ test('12-09 제작: 메인 3트랙에 2회차 스토리보드가 날짜·주제�
 
 test('12-09 제작: 고정 캐릭터 외형이 2회차 프롬프트에 그대로 유지된다', () => {
   const s = seed();
-  const seoul = byId(s, 'seoul-2099').storyboards[0];
+  const seoul = byId(s, 'seoul-2099').storyboards.find((x) => x.no === 2);
   const seoulText = seoul.scenes.map((sc) => sc.prompt).join(' ');
   assert.match(seoulText, /navy waterproof jacket/);
   assert.match(seoulText, /short black hair/);
   assert.match(seoulText, /slate-grey technician flight suit/);
   assert.equal(seoul.scenes[1].dialogue, '서연아, 내가 위에서 신호 보낼 때까지 절대 포기하지 마.');
 
-  const bus = byId(s, '3am-bus').storyboards[0];
+  const bus = byId(s, '3am-bus').storyboards.find((x) => x.no === 2);
   const busText = bus.scenes.map((sc) => sc.prompt).join(' ');
   assert.match(busText, /dark charcoal wool coat/);
   assert.match(busText, /MINJAE\.K/);
   assert.match(busText, /12F-LEE/);
   assert.ok(!/마법|판타지|초능력/.test(bus.summary + busText), '판타지 요소가 없어야 한다');
 
-  const xmas = byId(s, 'xmas-bells').storyboards[0];
+  const xmas = byId(s, 'xmas-bells').storyboards.find((x) => x.no === 2);
   const xmasText = xmas.scenes.map((sc) => sc.prompt).join(' ');
   assert.match(xmasText, /cream knit sweater/);
   assert.match(xmasText, /camel wool coat/);
@@ -794,19 +802,25 @@ test('12-09 제작: 고정 캐릭터 외형이 2회차 프롬프트에 그대로
   assert.ok(!/마법|판타지|유령/.test(xmas.summary + xmasText), '현실 드라마여야 한다');
 });
 
-test('12-09 제작: 보관함에서 12-09 날짜 그룹이 3편으로 새로 생긴다', () => {
+test('12-09·12-10 제작: 보관함 날짜 그룹이 각 3편으로 생긴다', () => {
   const all = S.allStoryboards(seed());
   const day = S.filterStoryboards(all, { date: '2026-12-09' });
   assert.equal(day.length, 3);
   assert.deepEqual(day.map((sb) => sb.no), [2, 2, 2]);
   assert.deepEqual(day.map((sb) => sb.topic).sort(), ['SF 미스터리', '범죄 스릴러', '크리스마스 드라마']);
+  const day10 = S.filterStoryboards(all, { date: '2026-12-10' });
+  assert.equal(day10.length, 3);
+  assert.deepEqual(day10.map((sb) => sb.no), [3, 3, 3]);
   const groups = S.groupStoryboards(all, 'date');
-  assert.equal(groups[0].label, '2026-12-09 (수)');
+  assert.equal(groups[0].label, '2026-12-10 (목)');
   assert.equal(groups[0].count, 3);
+  assert.equal(groups[1].label, '2026-12-09 (수)');
+  assert.equal(groups[1].count, 3);
 });
 
 test('storyboardPromptText는 회차 프롬프트 5개를 차례대로 묶는다', () => {
   const sb = S.storyboardsOf(byId(seed(), '3am-bus'))[0];
+  assert.equal(sb.no, 1);
   const text = S.storyboardPromptText(sb);
   assert.match(text, /^\[SC 01 · 새벽 3시의 정류장\]/);
   assert.match(text, /\[SC 05 · 예고 · 다음 화 연결\]/);
@@ -831,4 +845,103 @@ test('분류: 날짜가 없는 스토리보드는 정렬에서 맨 뒤로 간다
   ];
   assert.deepEqual(S.sortStoryboards(list).map((x) => x.id), ['c', 'b', 'a']);
   assert.deepEqual(S.facetDates(list).map((d) => d.value), ['2026-12-05', '2026-12-02', '']);
+});
+
+/* ---- 2026-12-10 추가: 매일 3편 루틴 2회차(3회차 스토리보드 3편) ---- */
+
+test('12-10 제작: 메인 3트랙에 3회차 스토리보드가 날짜·주제와 함께 들어 있다', () => {
+  const s = seed();
+  const expected = {
+    'seoul-2099': { id: 'seoul-2099-ep3', topic: 'SF 미스터리', title: /^3회차 · 지하 통제실/ },
+    '3am-bus': { id: '3am-bus-ep3', topic: '범죄 스릴러', title: /^3회차 · 우회하는 노선/ },
+    'xmas-bells': { id: 'xmas-bells-ep3', topic: '크리스마스 드라마', title: /^3회차 · 코트 안주머니/ },
+  };
+  for (const [projectId, want] of Object.entries(expected)) {
+    const sb = byId(s, projectId).storyboards.find((x) => x.no === 3);
+    assert.ok(sb, `${projectId} 3회차가 있어야 한다`);
+    assert.equal(sb.id, want.id);
+    assert.equal(sb.date, '2026-12-10', `${projectId} 제작 날짜`);
+    assert.equal(sb.topic, want.topic, `${projectId} 주제는 작품 분류를 따른다`);
+    assert.match(sb.title, want.title);
+    assert.ok(sb.summary.length > 30, `${projectId} 한 줄 줄거리`);
+    assert.equal(sb.scenes.length, 5, `${projectId} 5장면`);
+    assert.deepEqual(
+      sb.scenes.map((sc) => [sc.start, sc.end]),
+      [[0, 8], [8, 16], [16, 24], [24, 32], [32, 40]],
+      `${projectId} 8초 × 5 = 40초`,
+    );
+    for (const sc of sb.scenes) {
+      assert.ok(sc.title, `${projectId} 장면 제목`);
+      assert.ok(sc.camera, `${projectId} ${sc.title} 카메라`);
+      assert.ok(sc.lighting, `${projectId} ${sc.title} 조명`);
+      assert.ok(sc.prompt.length > 150, `${projectId} ${sc.title} 프롬프트 길이`);
+      assert.match(sc.prompt, /16:9/, `${projectId} ${sc.title} 화면비`);
+      assert.match(sc.prompt, /photorealistic/i, `${projectId} ${sc.title} 포토리얼`);
+      assert.match(sc.prompt, /8k/, `${projectId} ${sc.title} 8k`);
+      assert.ok(sc.narration || sc.dialogue, `${projectId} ${sc.title} 한국어 나레이션/대사`);
+      assert.equal(sc.status, 'pending');
+    }
+    assert.match(sb.scenes[4].title, /예고/, `${projectId} 5장면은 다음 화 예고`);
+  }
+});
+
+test('12-10 제작: 3회차가 2회차 예고에서 자연스럽게 이어진다', () => {
+  const s = seed();
+  const ep2 = (id) => byId(s, id).storyboards.find((x) => x.no === 2);
+  const ep3 = (id) => byId(s, id).storyboards.find((x) => x.no === 3);
+
+  assert.match(ep3('seoul-2099').scenes[0].narration, /짧게, 길게, 짧게/);
+  assert.match(ep2('seoul-2099').scenes[4].narration, /짧게, 길게, 짧게/);
+  assert.match(ep3('seoul-2099').scenes[1].dialogue, /좌표/);
+
+  assert.match(ep3('3am-bus').scenes[0].narration, /바로 뒤/);
+  assert.match(ep2('3am-bus').scenes[4].narration, /일어섰다/);
+  assert.match(ep3('3am-bus').scenes[4].title, /끊긴 신호/);
+
+  assert.match(ep3('xmas-bells').scenes[2].dialogue, /늦을 수도/);
+  assert.match(ep3('xmas-bells').scenes[4].narration, /다른 곳을 향해/);
+});
+
+test('12-10 제작: 고정 캐릭터 외형이 3회차 프롬프트에 그대로 유지된다', () => {
+  const s = seed();
+  const text = (id) => byId(s, id).storyboards.find((x) => x.no === 3).scenes.map((sc) => sc.prompt).join(' ');
+
+  const seoul = text('seoul-2099');
+  assert.match(seoul, /navy waterproof jacket/);
+  assert.match(seoul, /short black hair/);
+  assert.match(seoul, /Seoyeon/);
+
+  const bus = text('3am-bus');
+  assert.match(bus, /dark charcoal wool coat/);
+  assert.match(bus, /Minjae/);
+  assert.ok(!/마법|판타지|초능력|유령/.test(bus), '현실 범죄 스릴러여야 한다');
+
+  const xmas = text('xmas-bells');
+  assert.match(xmas, /camel wool coat/);
+  assert.match(xmas, /Jihoon/);
+  assert.match(xmas, /Sua/);
+  assert.match(xmas, /Starfield Library/);
+  assert.ok(!/마법|판타지|유령/.test(xmas), '현실 드라마여야 한다');
+});
+
+test('12-10 제작: 보관함에서 12-10 그룹 3편과 주제 칩·필터가 갱신된다', () => {
+  const all = S.allStoryboards(seed());
+  assert.equal(all.length, 12);
+  const day = S.filterStoryboards(all, { date: '2026-12-10' });
+  assert.equal(day.length, 3);
+  assert.deepEqual(day.map((sb) => sb.no), [3, 3, 3]);
+  assert.deepEqual(
+    day.map((sb) => sb.topic).sort(),
+    ['SF 미스터리', '범죄 스릴러', '크리스마스 드라마'],
+  );
+  const chips = S.facetDates(all);
+  assert.deepEqual(chips[0], { value: '2026-12-10', count: 3 });
+  const topics = Object.fromEntries(S.facetTopics(all).map((t) => [t.value, t.count]));
+  assert.equal(topics['SF 미스터리'], 3);
+  assert.equal(topics['범죄 스릴러'], 3);
+  assert.equal(topics['크리스마스 드라마'], 4);
+  const octXmas = S.filterStoryboards(all, { date: '2026-12-10', topic: '크리스마스 드라마' });
+  assert.equal(octXmas.length, 1);
+  assert.equal(octXmas[0].id, 'xmas-bells-ep3');
+  assert.equal(S.findStoryboard(seed(), 'seoul-2099', 'seoul-2099-ep3').date, '2026-12-10');
 });
