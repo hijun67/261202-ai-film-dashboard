@@ -36,7 +36,7 @@ AI 영화·영상 제작 프로젝트(3기기 트랙 · 20부작 연재)를 한�
 
 ```bash
 npm start          # http://localhost:4173 (의존성 없음, node 22)
-npm test           # node:test 단위 테스트 61개
+npm test           # node:test 단위 테스트 66개
 python3 scripts/verify_ui.py                      # 로컬 서버 + Playwright UI 검증·스크린샷
 python3 scripts/verify_ui.py https://ai-film-dashboard.pages.dev /workspace/browser/live live   # 라이브 검증
 python3 scripts/verify_classify.py                # 날짜별·주제별 분류 검증(1440×900 · 390×844)
@@ -59,8 +59,8 @@ project.storyboards = [
 ```
 
 - **1회차**는 지금까지처럼 `project.scenes`(편집 중인 현재 스토리보드)이고, 보관함에서는 `project.date` / `project.topic`을 분류로 씁니다.
-- **2회차 이후**는 매일 오전 10시 정기 작업이 메인 3트랙(《서울 2099》·《새벽 3시, 마지막 버스》·《12월 24일, 서울의 종소리》)의 다음 회차를 한 편씩 `storyboards`에 쌓습니다. 추가분은 `2026-12-09` 제작 2회차 3편, `2026-12-10` 제작 3회차 3편입니다.
-- 작품 1회차(6편) + 매일 추가분까지 해서 보관함 총 12편이 기본값입니다.
+- **2회차 이후**는 매일 오전 10시 정기 작업이 메인 3트랙(《서울 2099》·《새벽 3시, 마지막 버스》·《12월 24일, 서울의 종소리》)의 다음 회차를 한 편씩 `storyboards`에 쌓습니다. 추가분은 `2026-12-09` 제작 2회차 3편, `2026-12-10` 제작 3회차 3편, `2026-12-11` 제작 4회차(발단 마무리) 3편입니다.
+- 작품 1회차(6편) + 매일 추가분까지 해서 보관함 총 15편이 기본값입니다.
 - **추가 회차**는 `addStoryboard(state, projectId, { no, date, topic, title, summary, scenes })`로 저장합니다(비운 날짜·주제는 작품 값을 물려받음).
 - 기존 `localStorage` 저장본에는 `mergeSeed`가 비어 있는 `date`·`topic`과 시드의 `storyboards`만 채워 넣고, 사용자가 고친 값은 그대로 둡니다.
 - 분류 조회용 순수 함수: `storyboardsOf` · `allStoryboards` · `filterStoryboards` · `groupStoryboards` · `facetDates` · `facetTopics` · `storyboardStats`.
